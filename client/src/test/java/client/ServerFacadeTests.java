@@ -1,31 +1,30 @@
 package client;
 
 import chess.ChessGame;
-import org.junit.jupiter.api.*;
 import model.GameSummary;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.function.Executable;
 import server.Server;
 
-import java.io.IOException;
-import java.net.http.HttpResponse;
-import java.util.Map;
-
+import java.util.List;
 
 public class ServerFacadeTests {
     private static Server server;
-    private static ServerFacade facade;
+    private static String serverUrl;
+    private ServerFacade facade;
 
     @BeforeAll
     public static void init() {
         server = new Server();
         int port = server.run(0);
-        String serverUrl = String.format("http://localhost:%d", port);
-        facade = new ServerFacade(serverUrl);
+        serverUrl = String.format("http://localhost:%d", port);
 
         System.out.println("Started test HTTP server on " + port);
     }
 
     @BeforeEach
-    public void resetDB() throws IOException, InterruptedException {
+    public void resetDB() throws ServerException {
+        facade = new ServerFacade(serverUrl);
         facade.clear();
     }
 
@@ -35,324 +34,216 @@ public class ServerFacadeTests {
     }
 
     @Test
-    public void registerSuccess() throws IOException, InterruptedException {
-        Map<String, Object> result = facade.register(
-                "username",
-                "password",
-                "email"
-        );
+    public void registerSuccess() throws ServerException {
+        facade.register("username", "password", "email");
 
-        Assertions.assertTrue((Boolean) result.get("success"));
-        Assertions.assertEquals("username", result.get("username"));
-        Assertions.assertNotNull(result.get("authToken"));
+        Assertions.assertTrue(facade.isLoggedIn());
     }
 
     @Test
-    public void registerMissingFieldReturnsError() throws IOException, InterruptedException {
-        Map<String, Object> result = facade.register(
-                "username",
-                "password",
-                ""
-        );
-
-        Assertions.assertFalse((Boolean) result.get("success"));
-        Assertions.assertNotNull(result.get("message"));
+    public void registerMissingFieldReturnsError() {
+        assertFails(ServerException.Kind.BAD_REQUEST, () -> facade.register("username", "password", ""));
+        Assertions.assertFalse(facade.isLoggedIn());
     }
 
     @Test
-    public void registerTakenUsernameReturnsError() throws IOException, InterruptedException {
-        facade.register(
-                "username",
-                "password",
-                "email"
-        );
+    public void registerTakenUsernameReturnsError() throws ServerException {
+        facade.register("username", "password", "email");
 
-        Map<String, Object> result = facade.register(
-                "username",
-                "password2",
-                "email2"
-        );
+        ServerFacade other = new ServerFacade(serverUrl);
 
-        Assertions.assertFalse((Boolean) result.get("success"));
-        Assertions.assertNotNull(result.get("message"));
+        assertFails(ServerException.Kind.ALREADY_TAKEN, () -> other.register("username", "password2", "email2"));
+        Assertions.assertFalse(other.isLoggedIn());
     }
 
     @Test
-    public void loginSuccess() throws IOException, InterruptedException {
-        Assertions.assertTrue(registerUser());
+    public void loginSuccess() throws ServerException {
+        registerThenLogout();
 
-        Map<String, Object> loginResult = facade.login("username", "password");
+        facade.login("username", "password");
 
-        Assertions.assertTrue((Boolean) loginResult.get("success"));
-        Assertions.assertNotNull(loginResult.get("authToken"));
+        Assertions.assertTrue(facade.isLoggedIn());
     }
 
     @Test
-    public void loginWrongPasswordReturnsError() throws IOException, InterruptedException {
-        Assertions.assertTrue(registerUser());
+    public void loginWrongPasswordReturnsError() throws ServerException {
+        registerThenLogout();
 
-        Map<String, Object> result = facade.login("username", "wrong");
-
-        Assertions.assertFalse((Boolean) result.get("success"));
-        Assertions.assertNotNull(result.get("message"));
+        assertFails(ServerException.Kind.UNAUTHORIZED, () -> facade.login("username", "wrong"));
+        Assertions.assertFalse(facade.isLoggedIn());
     }
 
     @Test
-    public void loginWrongUsernameReturnsError() throws IOException, InterruptedException {
-        Assertions.assertTrue(registerUser());
+    public void loginWrongUsernameReturnsError() throws ServerException {
+        registerThenLogout();
 
-        Map<String, Object> result = facade.login("wrong", "password");
-
-        Assertions.assertFalse((Boolean) result.get("success"));
-        Assertions.assertNotNull(result.get("message"));
+        assertFails(ServerException.Kind.UNAUTHORIZED, () -> facade.login("wrong", "password"));
     }
 
     @Test
-    public void loginMissingArgsReturnsError() throws IOException, InterruptedException {
-        Assertions.assertTrue(registerUser());
+    public void loginMissingArgsReturnsError() throws ServerException {
+        registerThenLogout();
 
-        Map<String, Object> result = facade.login("", "password");
-
-        Assertions.assertFalse((Boolean) result.get("success"));
-        Assertions.assertNotNull(result.get("message"));
+        assertFails(ServerException.Kind.BAD_REQUEST, () -> facade.login("", "password"));
     }
 
     @Test
-    public void logoutSuccess() throws IOException, InterruptedException {
-        String authToken = registerAndLogin("username", "password");
-        Assertions.assertNotNull(authToken);
+    public void logoutSuccess() throws ServerException {
+        facade.register("username", "password", "email");
 
-        Map<String, Object> logoutResult = facade.logout(authToken);
+        facade.logout();
 
-        Assertions.assertTrue((Boolean) logoutResult.get("success"));
+        Assertions.assertFalse(facade.isLoggedIn());
     }
 
     @Test
-    public void logoutUnauthorizedReturnsError() throws IOException, InterruptedException {
-        Assertions.assertNotNull(registerAndLogin("username", "password"));
-
-        Map<String, Object> logoutResult = facade.logout("");
-
-        Assertions.assertFalse((Boolean) logoutResult.get("success"));
-        Assertions.assertNotNull(logoutResult.get("message"));
+    public void logoutWithoutLoginReturnsError() {
+        assertFails(ServerException.Kind.UNAUTHORIZED, () -> facade.logout());
     }
 
     @Test
-    public void createGameSuccess() throws IOException, InterruptedException {
-        String authToken = registerAndLogin("username", "password");
-        Assertions.assertNotNull(authToken);
+    public void createGameSuccess() throws ServerException {
+        facade.register("username", "password", "email");
 
-        Map<String, Object> result = facade.createGame(authToken, "gameName");
+        int gameID = facade.createGame("gameName");
 
-        Assertions.assertTrue((Boolean) result.get("success"));
-        Assertions.assertNotNull(result.get("gameID"));
+        Assertions.assertTrue(gameID > 0);
     }
 
     @Test
-    public void createGameMissingArgsReturnsError() throws IOException, InterruptedException {
-        String authToken = registerAndLogin("username", "password");
-        Assertions.assertNotNull(authToken);
+    public void createGameMissingArgsReturnsError() throws ServerException {
+        facade.register("username", "password", "email");
 
-        Map<String, Object> result = facade.createGame(authToken, "");
-
-        Assertions.assertFalse((Boolean) result.get("success"));
-        Assertions.assertNotNull(result.get("message"));
+        assertFails(ServerException.Kind.BAD_REQUEST, () -> facade.createGame(""));
     }
 
     @Test
-    public void createGameUnauthorizedReturnsError() throws IOException, InterruptedException {
-        Assertions.assertNotNull(registerAndLogin("username", "password"));
-
-        Map<String, Object> result = facade.createGame("", "gameName");
-
-        Assertions.assertFalse((Boolean) result.get("success"));
-        Assertions.assertNotNull(result.get("message"));
+    public void createGameUnauthorizedReturnsError() {
+        assertFails(ServerException.Kind.UNAUTHORIZED, () -> facade.createGame("gameName"));
     }
 
     @Test
-    public void listGamesSuccess() throws IOException, InterruptedException {
-        String authToken = registerAndLogin("username", "password");
-        Assertions.assertNotNull(authToken);
+    public void listGamesSuccess() throws ServerException {
+        facade.register("username", "password", "email");
+        facade.createGame("gameName");
 
-        facade.createGame(authToken, "gameName");
+        List<GameSummary> games = facade.listGames();
 
-        Map<String, Object> result = facade.listGames(authToken);
-
-        Assertions.assertTrue((Boolean) result.get("success"));
-
-        GameSummary[] games = (GameSummary[]) result.get("games");
-
-        Assertions.assertEquals(1, games.length);
-        Assertions.assertEquals("gameName", games[0].gameName());
-        Assertions.assertNull(games[0].whiteUsername());
+        Assertions.assertEquals(1, games.size());
+        Assertions.assertEquals("gameName", games.getFirst().gameName());
+        Assertions.assertNull(games.getFirst().whiteUsername());
     }
 
     @Test
-    public void listGamesUnauthorizedReturnsError() throws IOException, InterruptedException {
-        Assertions.assertNotNull(registerAndLogin("username", "password"));
-
-        Map<String, Object> result = facade.listGames("");
-
-        Assertions.assertFalse((Boolean) result.get("success"));
-        Assertions.assertNotNull(result.get("message"));
+    public void listGamesUnauthorizedReturnsError() {
+        assertFails(ServerException.Kind.UNAUTHORIZED, () -> facade.listGames());
     }
 
     @Test
-    public void joinEmptyGameWhiteSuccess() throws IOException, InterruptedException {
-        String authToken = registerAndLogin("username", "password");
-        Assertions.assertNotNull(authToken);
+    public void joinEmptyGameWhiteSuccess() throws ServerException {
+        facade.register("username", "password", "email");
+        int gameID = facade.createGame("gameName");
 
-        Map<String, Object> createGameResult = facade.createGame(authToken, "gameName");
-        int gameID = ((Number) createGameResult.get("gameID")).intValue();
+        facade.joinGame(gameID, ChessGame.TeamColor.WHITE);
 
-        Assertions.assertTrue((Boolean) createGameResult.get("success"));
-
-        Map<String, Object> joinGameResult = facade.joinGame(authToken, gameID, ChessGame.TeamColor.WHITE);
-
-        Assertions.assertTrue((Boolean) joinGameResult.get("success"));
+        Assertions.assertEquals("username", facade.listGames().getFirst().whiteUsername());
     }
 
     @Test
-    public void joinEmptyGameBlackSuccess() throws IOException, InterruptedException {
-        String authToken = registerAndLogin("username", "password");
-        Assertions.assertNotNull(authToken);
+    public void joinEmptyGameBlackSuccess() throws ServerException {
+        facade.register("username", "password", "email");
+        int gameID = facade.createGame("gameName");
 
-        Map<String, Object> createGameResult = facade.createGame(authToken, "gameName");
-        int gameID = ((Number) createGameResult.get("gameID")).intValue();
+        facade.joinGame(gameID, ChessGame.TeamColor.BLACK);
 
-        Assertions.assertTrue((Boolean) createGameResult.get("success"));
-
-        Map<String, Object> joinGameResult = facade.joinGame(authToken, gameID, ChessGame.TeamColor.BLACK);
-
-        Assertions.assertTrue((Boolean) joinGameResult.get("success"));
+        Assertions.assertEquals("username", facade.listGames().getFirst().blackUsername());
     }
 
     @Test
-    public void joinFullGameWhiteReturnsError() throws IOException, InterruptedException {
-        String authTokenOne = registerAndLogin("userOne", "password");
-        String authTokenTwo = registerAndLogin("userTwo", "password");
-        String authTokenThree = registerAndLogin("userThree", "password");
-        Assertions.assertNotNull(authTokenOne);
-        Assertions.assertNotNull(authTokenTwo);
-        Assertions.assertNotNull(authTokenThree);
+    public void joinFullGameWhiteReturnsError() throws ServerException {
+        int gameID = fillGame();
+        ServerFacade third = registeredUser("userThree");
 
-        Map<String, Object> createGameResult = facade.createGame(authTokenOne, "gameName");
-        int gameID = ((Number) createGameResult.get("gameID")).intValue();
-
-        Assertions.assertTrue((Boolean) createGameResult.get("success"));
-
-        Map<String, Object> joinResultOne = facade.joinGame(authTokenOne, gameID, ChessGame.TeamColor.WHITE);
-
-        Assertions.assertTrue((Boolean) joinResultOne.get("success"));
-
-        Map<String, Object> joinResultTwo = facade.joinGame(authTokenTwo, gameID, ChessGame.TeamColor.BLACK);
-
-        Assertions.assertTrue((Boolean) joinResultTwo.get("success"));
-
-        Map<String, Object> joinResultThree = facade.joinGame(authTokenThree, gameID, ChessGame.TeamColor.WHITE);
-
-        Assertions.assertFalse((Boolean) joinResultThree.get("success"));
-        Assertions.assertNotNull(joinResultThree.get("message"));
+        assertFails(ServerException.Kind.ALREADY_TAKEN, () -> third.joinGame(gameID, ChessGame.TeamColor.WHITE));
     }
 
     @Test
-    public void joinFullGameBlackReturnsError() throws IOException, InterruptedException {
-        String authTokenOne = registerAndLogin("userOne", "password");
-        String authTokenTwo = registerAndLogin("userTwo", "password");
-        String authTokenThree = registerAndLogin("userThree", "password");
-        Assertions.assertNotNull(authTokenOne);
-        Assertions.assertNotNull(authTokenTwo);
-        Assertions.assertNotNull(authTokenThree);
+    public void joinFullGameBlackReturnsError() throws ServerException {
+        int gameID = fillGame();
+        ServerFacade third = registeredUser("userThree");
 
-        Map<String, Object> createGameResult = facade.createGame(authTokenOne, "gameName");
-        int gameID = ((Number) createGameResult.get("gameID")).intValue();
-
-        Assertions.assertTrue((Boolean) createGameResult.get("success"));
-
-        Map<String, Object> joinResultOne = facade.joinGame(authTokenOne, gameID, ChessGame.TeamColor.WHITE);
-
-        Assertions.assertTrue((Boolean) joinResultOne.get("success"));
-
-        Map<String, Object> joinResultTwo = facade.joinGame(authTokenTwo, gameID, ChessGame.TeamColor.BLACK);
-
-        Assertions.assertTrue((Boolean) joinResultTwo.get("success"));
-
-        Map<String, Object> joinResultThree = facade.joinGame(authTokenThree, gameID, ChessGame.TeamColor.BLACK);
-
-        Assertions.assertFalse((Boolean) joinResultThree.get("success"));
-        Assertions.assertNotNull(joinResultThree.get("message"));
+        assertFails(ServerException.Kind.ALREADY_TAKEN, () -> third.joinGame(gameID, ChessGame.TeamColor.BLACK));
     }
 
     @Test
-    public void joinGameUnauthorizedReturnsError() throws IOException, InterruptedException {
-        String authToken = registerAndLogin("username", "password");
-        Assertions.assertNotNull(authToken);
+    public void joinGameUnauthorizedReturnsError() throws ServerException {
+        ServerFacade owner = registeredUser("owner");
+        int gameID = owner.createGame("gameName");
 
-        Map<String, Object> createGameResult = facade.createGame(authToken, "gameName");
-        int gameID = ((Number) createGameResult.get("gameID")).intValue();
-
-        Assertions.assertTrue((Boolean) createGameResult.get("success"));
-
-        Map<String, Object> joinGameResult = facade.joinGame("", gameID, ChessGame.TeamColor.WHITE);
-
-        Assertions.assertFalse((Boolean) joinGameResult.get("success"));
-        Assertions.assertNotNull(joinGameResult.get("message"));
+        assertFails(ServerException.Kind.UNAUTHORIZED, () -> facade.joinGame(gameID, ChessGame.TeamColor.WHITE));
     }
 
     @Test
-    public void joinGameMissingArgsReturnsError() throws IOException, InterruptedException {
-        String authToken = registerAndLogin("username", "password");
-        Assertions.assertNotNull(authToken);
+    public void joinGameMissingColorReturnsError() throws ServerException {
+        facade.register("username", "password", "email");
+        int gameID = facade.createGame("gameName");
 
-        Map<String, Object> createGameResult = facade.createGame(authToken, "gameName");
-        int gameID = ((Number) createGameResult.get("gameID")).intValue();
-
-        Assertions.assertTrue((Boolean) createGameResult.get("success"));
-
-        Map<String, Object> joinGameResult = facade.joinGame(authToken, gameID, null);
-
-        Assertions.assertFalse((Boolean) joinGameResult.get("success"));
-        Assertions.assertNotNull(joinGameResult.get("message"));
+        assertFails(ServerException.Kind.BAD_REQUEST, () -> facade.joinGame(gameID, null));
     }
 
     @Test
-    public void joinInvalidGameReturnsError() throws IOException, InterruptedException {
-        String authToken = registerAndLogin("username", "password");
-        Assertions.assertNotNull(authToken);
+    public void joinInvalidGameReturnsError() throws ServerException {
+        facade.register("username", "password", "email");
 
-        Map<String, Object> joinGameResult = facade.joinGame("", 1, ChessGame.TeamColor.WHITE);
-
-        Assertions.assertFalse((Boolean) joinGameResult.get("success"));
-        Assertions.assertNotNull(joinGameResult.get("message"));
+        assertFails(ServerException.Kind.BAD_REQUEST, () -> facade.joinGame(9999, ChessGame.TeamColor.WHITE));
     }
 
-    private Boolean registerUser() throws IOException, InterruptedException {
-        Map<String, Object> registerResult = facade.register(
-                "username",
-                "password",
-                "email"
-        );
+    @Test
+    public void expiredSessionLogsOut() throws ServerException {
+        facade.register("username", "password", "email");
+        facade.clear();
 
-        if (!(Boolean) registerResult.get("success")) {
-            return false;
-        }
-
-        Map<String, Object> logoutResult = facade.logout(registerResult.get("authToken").toString());
-
-        return (Boolean) logoutResult.get("success");
+        assertFails(ServerException.Kind.UNAUTHORIZED, () -> facade.listGames());
+        Assertions.assertFalse(facade.isLoggedIn());
     }
 
-    private String registerAndLogin(String username, String password) throws IOException, InterruptedException {
-        Map<String, Object> registerResult = facade.register(
-                username,
-                password,
-                "email"
-        );
+    @Test
+    public void unreachableServerReturnsError() {
+        ServerFacade offline = new ServerFacade("http://localhost:1");
 
-        if (!(Boolean) registerResult.get("success")) {
-            return null;
-        }
+        assertFails(ServerException.Kind.UNREACHABLE, () -> offline.clear());
+    }
 
-        return registerResult.get("authToken").toString();
+    private void assertFails(ServerException.Kind expected, Executable action) {
+        ServerException ex = Assertions.assertThrows(ServerException.class, action);
+
+        Assertions.assertEquals(expected, ex.kind());
+    }
+
+    private void registerThenLogout() throws ServerException {
+        facade.register("username", "password", "email");
+        facade.logout();
+    }
+
+    private ServerFacade registeredUser(String username) throws ServerException {
+        ServerFacade user = new ServerFacade(serverUrl);
+        user.register(username, "password", "email");
+
+        return user;
+    }
+
+    /**
+     * Creates a game where facade's user is WHITE and another user is BLACK.
+     *
+     * @return the game's id
+     */
+    private int fillGame() throws ServerException {
+        facade.register("userOne", "password", "email");
+        int gameID = facade.createGame("gameName");
+        facade.joinGame(gameID, ChessGame.TeamColor.WHITE);
+
+        registeredUser("userTwo").joinGame(gameID, ChessGame.TeamColor.BLACK);
+
+        return gameID;
     }
 }
