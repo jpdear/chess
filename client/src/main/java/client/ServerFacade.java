@@ -2,7 +2,12 @@ package client;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
-import model.GameData;
+import chess.ChessGame;
+import request.CreateGameRequest;
+import request.JoinGameRequest;
+import request.LoginRequest;
+import request.RegisterRequest;
+import result.GameListEntry;
 
 import java.io.IOException;
 import java.lang.reflect.Type;
@@ -28,21 +33,14 @@ public class ServerFacade {
     }
 
     public Map<String, Object> register(String username, String password, String email) throws IOException, InterruptedException {
-        String jsonBody = gson.toJson(Map.of(
-                "username", username,
-                "password", password,
-                "email", email
-        ));
+        String jsonBody = gson.toJson(new RegisterRequest(username, password, email));
         HttpResponse<String> response = sendRequest("/user", "POST", jsonBody);
 
         return handleResponse(response);
     }
 
     public Map<String, Object> login(String username, String password) throws IOException, InterruptedException {
-        String jsonBody = gson.toJson(Map.of(
-                "username", username,
-                "password", password
-        ));
+        String jsonBody = gson.toJson(new LoginRequest(username, password));
         HttpResponse<String> response = sendRequest("/session", "POST", jsonBody);
 
         return handleResponse(response);
@@ -54,9 +52,7 @@ public class ServerFacade {
         return handleResponse(response);
     }
     public Map<String, Object> createGame(String authToken, String name) throws IOException, InterruptedException {
-        String jsonBody = gson.toJson(Map.of(
-                "gameName", name
-        ));
+        String jsonBody = gson.toJson(new CreateGameRequest(name));
         HttpResponse<String> response = sendRequest("/game", "POST", jsonBody, authToken);
 
         return handleResponse(response);
@@ -67,7 +63,7 @@ public class ServerFacade {
         Map<String, Object> result = handleResponse(response);
 
         if (result.containsKey("games")) {
-            GameData[] games = gson.fromJson(gson.toJsonTree(result.get("games")), GameData[].class);
+            GameListEntry[] games = gson.fromJson(gson.toJsonTree(result.get("games")), GameListEntry[].class);
 
             result.put("games", games);
         }
@@ -75,11 +71,8 @@ public class ServerFacade {
         return result;
     }
 
-    public Map<String, Object> joinGame(String authToken, int gameID, String color) throws IOException, InterruptedException {
-        String jsonBody = gson.toJson(Map.of(
-                "playerColor", color.toUpperCase(),
-                "gameID", gameID
-        ));
+    public Map<String, Object> joinGame(String authToken, int gameID, ChessGame.TeamColor color) throws IOException, InterruptedException {
+        String jsonBody = gson.toJson(new JoinGameRequest(color, gameID));
         HttpResponse<String> response = sendRequest("/game", "PUT", jsonBody, authToken);
 
         return handleResponse(response);
