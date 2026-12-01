@@ -1,7 +1,7 @@
 package client;
 
 import chess.ChessGame;
-import model.GameData;
+import result.GameListEntry;
 import ui.BoardRenderer;
 import ui.EscapeSequences;
 
@@ -203,10 +203,10 @@ public class ClientMain {
         gamesList.clear();
         System.out.println("All Games:");
 
-        GameData[] games = (GameData[]) result.get("games");
+        GameListEntry[] games = (GameListEntry[]) result.get("games");
 
         for (int i = 0; i < games.length; i++) {
-            GameData game = games[i];
+            GameListEntry game = games[i];
 
             gamesList.add(game.gameID());
 
@@ -230,11 +230,20 @@ public class ClientMain {
 
         System.out.println("Joining game...");
 
-        String color = commandArgs.get(1);
-        Map<String, Object> result = FACADE.joinGame(userAuth, gameID, color);
+        ChessGame.TeamColor teamColor = parseColor(commandArgs.get(1));
+
+        if (teamColor == null) {
+            System.out.println("Error: Please choose WHITE or BLACK");
+
+            return;
+        }
+
+        System.out.println("Joining game...");
+
+        Map<String, Object> result = FACADE.joinGame(userAuth, gameID, teamColor);
 
         if (isInvalidResult(result, Map.of(
-                400, "Please choose WHITE or BLACK.",
+                400, "That game no longer exists. Type 'list' to refresh.",
                 401, SESSION_EXPIRED_MESSAGE,
                 403, "That color is already taken for this game."
         ))) {
@@ -242,10 +251,6 @@ public class ClientMain {
         }
 
         System.out.println("Success!");
-
-        ChessGame.TeamColor teamColor = color.equalsIgnoreCase("white")
-                ? ChessGame.TeamColor.WHITE
-                : ChessGame.TeamColor.BLACK;
 
         BoardRenderer.renderBoard(new ChessGame().getBoard(), teamColor);
     }
@@ -316,6 +321,14 @@ public class ClientMain {
 
             return null;
         }
+    }
+
+    private static ChessGame.TeamColor parseColor(String arg) {
+        return switch (arg.toUpperCase()) {
+            case "WHITE" -> ChessGame.TeamColor.WHITE;
+            case "BLACK" -> ChessGame.TeamColor.BLACK;
+            default -> null;
+        };
     }
 
     private static boolean isInvalidResult(Map<String, Object> result, Map<Integer, String> messages) {
