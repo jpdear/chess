@@ -77,7 +77,7 @@ public class ServerFacade {
 
     public Map<String, Object> joinGame(String authToken, int gameID, String color) throws IOException, InterruptedException {
         String jsonBody = gson.toJson(Map.of(
-                "playerColor", color,
+                "playerColor", color.toUpperCase(),
                 "gameID", gameID
         ));
         HttpResponse<String> response = sendRequest("/game", "PUT", jsonBody, authToken);
