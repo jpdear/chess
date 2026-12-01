@@ -3,6 +3,7 @@ package dataaccess.memory;
 import dataaccess.*;
 import chess.ChessGame;
 import model.GameData;
+import model.GameSummary;
 
 import java.util.*;
 
@@ -43,8 +44,15 @@ public class MemoryGameDAO implements GameDAO {
     }
 
     @Override
-    public Collection<GameData> listGames() throws DataAccessException {
-        return new ArrayList<>(games.values());
+    public Collection<GameSummary> listGames() {
+        return games.values().stream()
+                .map(game -> new GameSummary(
+                        game.gameID(),
+                        game.whiteUsername(),
+                        game.blackUsername(),
+                        game.gameName()
+                ))
+                .toList();
     }
 
     @Override
