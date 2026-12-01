@@ -2,6 +2,7 @@ package service;
 
 import dataaccess.AuthDAO;
 import dataaccess.DataAccessException;
+import dataaccess.DuplicateKeyException;
 import dataaccess.UserDAO;
 import model.AuthData;
 import model.UserData;
@@ -23,15 +24,13 @@ public class UserService {
 
     public RegisterResult register(RegisterRequest request) throws AlreadyTakenException, DataAccessException {
         String username = request.username();
-        UserData checkUser = userDAO.getUser(username);
-
-        if (checkUser != null) {
-            throw new AlreadyTakenException("Error: already taken");
-        }
-
         String hash = BCrypt.hashpw(request.password(), BCrypt.gensalt());
 
-        userDAO.createUser(username, hash, request.email());
+        try {
+            userDAO.createUser(username, hash, request.email());
+        } catch (DuplicateKeyException ex) {
+            throw new AlreadyTakenException("Error: already taken");
+        }
 
         AuthData newAuth = authDAO.createAuth(username);
 
