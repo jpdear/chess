@@ -1,16 +1,19 @@
 package client;
 
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 import chess.ChessGame;
+import com.google.gson.Gson;
+import com.google.gson.JsonSyntaxException;
+import model.GameSummary;
 import request.CreateGameRequest;
 import request.JoinGameRequest;
 import request.LoginRequest;
 import request.RegisterRequest;
-import model.GameSummary;
+import result.CreateGameResult;
+import result.ListGamesResult;
+import result.LoginResult;
+import result.RegisterResult;
 
 import java.io.IOException;
-import java.lang.reflect.Type;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -19,114 +22,133 @@ import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Duration;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
 
 public class ServerFacade {
     private static final HttpClient HTTP_CLIENT = HttpClient.newHttpClient();
+    private static final Duration TIMEOUT = Duration.ofSeconds(5);
+
     private final String serverUrl;
     private final Gson gson = new Gson();
-    private final Duration timeout = Duration.ofMillis(5000);
+    private String authToken;
 
-    public ServerFacade (String url) {
-        this.serverUrl = url;
+    private record ErrorBody(String message) {}
+
+    public ServerFacade(String serverUrl) {
+        this.serverUrl = serverUrl;
     }
 
-    public Map<String, Object> register(String username, String password, String email) throws IOException, InterruptedException {
-        String jsonBody = gson.toJson(new RegisterRequest(username, password, email));
-        HttpResponse<String> response = sendRequest("/user", "POST", jsonBody);
-
-        return handleResponse(response);
+    public boolean isLoggedIn() {
+        return authToken != null;
     }
 
-    public Map<String, Object> login(String username, String password) throws IOException, InterruptedException {
-        String jsonBody = gson.toJson(new LoginRequest(username, password));
-        HttpResponse<String> response = sendRequest("/session", "POST", jsonBody);
+    public void register(String username, String password, String email) throws ServerException {
+        RegisterRequest request = new RegisterRequest(username, password, email);
 
-        return handleResponse(response);
+        authToken = send("POST", "/user", request, RegisterResult.class).authToken();
     }
 
-    public Map<String, Object> logout(String authToken) throws IOException, InterruptedException {
-        HttpResponse<String> response = sendRequest("/session", "DELETE", null, authToken);
+    public void login(String username, String password) throws ServerException {
+        LoginRequest request = new LoginRequest(username, password);
 
-        return handleResponse(response);
-    }
-    public Map<String, Object> createGame(String authToken, String name) throws IOException, InterruptedException {
-        String jsonBody = gson.toJson(new CreateGameRequest(name));
-        HttpResponse<String> response = sendRequest("/game", "POST", jsonBody, authToken);
-
-        return handleResponse(response);
+        authToken = send("POST", "/session", request, LoginResult.class).authToken();
     }
 
-    public Map<String, Object> listGames(String authToken) throws IOException, InterruptedException {
-        HttpResponse<String> response = sendRequest("/game", "GET", null, authToken);
-        Map<String, Object> result = handleResponse(response);
+    public void logout() throws ServerException {
+        send("DELETE", "/session", null);
 
-        if (result.containsKey("games")) {
-            GameSummary[] games = gson.fromJson(gson.toJsonTree(result.get("games")), GameSummary[].class);
+        authToken = null;
+    }
 
-            result.put("games", games);
+    public int createGame(String gameName) throws ServerException {
+        return send("POST", "/game", new CreateGameRequest(gameName), CreateGameResult.class).gameID();
+    }
+
+    public List<GameSummary> listGames() throws ServerException {
+        return List.copyOf(send("GET", "/game", null, ListGamesResult.class).games());
+    }
+
+    public void joinGame(int gameID, ChessGame.TeamColor color) throws ServerException {
+        send("PUT", "/game", new JoinGameRequest(color, gameID));
+    }
+
+    public void clear() throws ServerException {
+        send("DELETE", "/db", null);
+    }
+
+    private <T> T send(String method, String path, Object body, Class<T> responseType) throws ServerException {
+        T result = gson.fromJson(send(method, path, body), responseType);
+
+        if (result == null) {
+            throw new ServerException(ServerException.Kind.SERVER_ERROR, "Error: the server sent an empty response");
         }
 
         return result;
     }
 
-    public Map<String, Object> joinGame(String authToken, int gameID, ChessGame.TeamColor color) throws IOException, InterruptedException {
-        String jsonBody = gson.toJson(new JoinGameRequest(color, gameID));
-        HttpResponse<String> response = sendRequest("/game", "PUT", jsonBody, authToken);
+    private String send(String method, String path, Object body) throws ServerException {
+        HttpResponse<String> response;
 
-        return handleResponse(response);
-    }
+        try {
+            response = HTTP_CLIENT.send(buildRequest(method, path, body), BodyHandlers.ofString());
+        } catch (IOException ex) {
+            throw new ServerException(ServerException.Kind.UNREACHABLE, "Could not reach the server", ex);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
 
-    public Map<String, Object> clear() throws IOException, InterruptedException {
-        HttpResponse<String> response = sendRequest("/db", "DELETE", null);
-
-        return handleResponse(response);
-    }
-
-    private HttpResponse<String> sendRequest(String endpoint, String method, String body) throws IOException, InterruptedException {
-        BodyPublisher publisher = body != null ? BodyPublishers.ofString(body) : BodyPublishers.noBody();
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(serverUrl + endpoint))
-                .timeout(timeout)
-                .method(method, publisher)
-                .header("Content-Type", "application/json")
-                .build();
-
-        return HTTP_CLIENT.send(request, BodyHandlers.ofString());
-    }
-
-    private HttpResponse<String> sendRequest(
-            String endpoint,
-            String method,
-            String body,
-            String authToken
-    ) throws IOException, InterruptedException {
-        BodyPublisher publisher = body != null ? BodyPublishers.ofString(body) : BodyPublishers.noBody();
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(serverUrl + endpoint))
-                .timeout(timeout)
-                .method(method, publisher)
-                .header("Content-Type", "application/json")
-                .header("authorization", authToken)
-                .build();
-
-        return HTTP_CLIENT.send(request, BodyHandlers.ofString());
-    }
-
-    private Map<String, Object> handleResponse(HttpResponse<String> response) {
-        Type mapType = new TypeToken<Map<String, Object>>(){}.getType();
-        Map<String, Object> responseBody = gson.fromJson(response.body(), mapType);
-
-        if (responseBody == null) {
-            responseBody = new HashMap<>();
+            throw new ServerException(ServerException.Kind.UNREACHABLE, "The request was interrupted", ex);
         }
 
-        int statusCode = response.statusCode();
+        int status = response.statusCode();
 
-        responseBody.put("success", statusCode < 300);
-        responseBody.put("status", statusCode);
+        if (status / 100 != 2) {
+            if (status == 401) {
+                authToken = null;
+            }
 
-        return responseBody;
+            throw new ServerException(kindFor(status), errorMessage(response));
+        }
+
+        return response.body();
+    }
+
+    private HttpRequest buildRequest(String method, String path, Object body) {
+        BodyPublisher publisher = body == null
+                ? BodyPublishers.noBody()
+                : BodyPublishers.ofString(gson.toJson(body));
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
+                .uri(URI.create(serverUrl + path))
+                .timeout(TIMEOUT)
+                .method(method, publisher)
+                .header("Content-Type", "application/json");
+
+        if (authToken != null) {
+            builder.header("authorization", authToken);
+        }
+
+        return builder.build();
+    }
+
+    private static ServerException.Kind kindFor(int status) {
+        return switch (status) {
+            case 400 -> ServerException.Kind.BAD_REQUEST;
+            case 401 -> ServerException.Kind.UNAUTHORIZED;
+            case 403 -> ServerException.Kind.ALREADY_TAKEN;
+            default -> ServerException.Kind.SERVER_ERROR;
+        };
+    }
+
+    private String errorMessage(HttpResponse<String> response) {
+        try {
+            ErrorBody error = gson.fromJson(response.body(), ErrorBody.class);
+
+            if (error != null && error.message() != null) {
+                return error.message();
+            }
+        } catch (JsonSyntaxException ignored) {
+            // Fall through to the generic message.
+        }
+
+        return "Error: server returned " + response.statusCode();
     }
 }
