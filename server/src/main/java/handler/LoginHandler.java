@@ -5,8 +5,8 @@ import com.google.gson.JsonSyntaxException;
 import dataaccess.DataAccessException;
 import io.javalin.http.Context;
 import service.*;
-import service.request.LoginRequest;
-import service.result.LoginResult;
+import request.LoginRequest;
+import result.LoginResult;
 
 public class LoginHandler implements ServerHandler {
     private final UserService userService;

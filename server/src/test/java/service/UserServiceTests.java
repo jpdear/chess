@@ -5,9 +5,9 @@ import dataaccess.memory.MemoryUserDAO;
 import model.AuthData;
 import model.UserData;
 import org.mindrot.jbcrypt.BCrypt;
-import service.request.LoginRequest;
-import service.request.RegisterRequest;
-import service.result.RegisterResult;
+import request.LoginRequest;
+import request.RegisterRequest;
+import result.RegisterResult;
 import org.junit.jupiter.api.*;
 
 import static org.junit.jupiter.api.Assertions.*;

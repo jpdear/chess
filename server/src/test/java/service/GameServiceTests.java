@@ -4,11 +4,11 @@ import chess.ChessGame;
 import dataaccess.memory.MemoryAuthDAO;
 import dataaccess.memory.MemoryGameDAO;
 import model.GameData;
-import service.request.CreateGameRequest;
-import service.result.CreateGameResult;
-import service.result.GameListEntry;
-import service.request.JoinGameRequest;
-import service.result.ListGamesResult;
+import request.CreateGameRequest;
+import result.CreateGameResult;
+import result.GameListEntry;
+import request.JoinGameRequest;
+import result.ListGamesResult;
 import org.junit.jupiter.api.*;
 
 import static org.junit.jupiter.api.Assertions.*;

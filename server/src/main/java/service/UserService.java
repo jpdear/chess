@@ -7,10 +7,10 @@ import dataaccess.UserDAO;
 import model.AuthData;
 import model.UserData;
 import org.mindrot.jbcrypt.BCrypt;
-import service.request.LoginRequest;
-import service.result.LoginResult;
-import service.request.RegisterRequest;
-import service.result.RegisterResult;
+import request.LoginRequest;
+import result.LoginResult;
+import request.RegisterRequest;
+import result.RegisterResult;
 
 public class UserService {
     private final UserDAO userDAO;

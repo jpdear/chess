@@ -5,8 +5,8 @@ import com.google.gson.JsonSyntaxException;
 import dataaccess.DataAccessException;
 import io.javalin.http.Context;
 import service.*;
-import service.request.CreateGameRequest;
-import service.result.CreateGameResult;
+import request.CreateGameRequest;
+import result.CreateGameResult;
 
 public class CreateGameHandler implements ServerHandler {
     private final GameService gameService;

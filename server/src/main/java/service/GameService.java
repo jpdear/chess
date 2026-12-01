@@ -3,11 +3,11 @@ package service;
 import dataaccess.*;
 import model.AuthData;
 import model.GameData;
-import service.request.CreateGameRequest;
-import service.result.CreateGameResult;
-import service.result.GameListEntry;
-import service.request.JoinGameRequest;
-import service.result.ListGamesResult;
+import request.CreateGameRequest;
+import result.CreateGameResult;
+import result.GameListEntry;
+import request.JoinGameRequest;
+import result.ListGamesResult;
 
 import java.util.ArrayList;
 

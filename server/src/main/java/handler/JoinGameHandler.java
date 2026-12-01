@@ -9,7 +9,7 @@ import service.UserNotFoundException;
 import service.BadRequestException;
 import service.AlreadyTakenException;
 import service.GameService;
-import service.request.JoinGameRequest;
+import request.JoinGameRequest;
 
 public class JoinGameHandler implements ServerHandler {
     private final GameService gameService;

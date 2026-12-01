@@ -6,8 +6,8 @@ import service.AlreadyTakenException;
 import dataaccess.DataAccessException;
 import io.javalin.http.Context;
 import service.BadRequestException;
-import service.request.RegisterRequest;
-import service.result.RegisterResult;
+import request.RegisterRequest;
+import result.RegisterResult;
 import service.UserService;
 
 public class RegisterHandler implements ServerHandler {

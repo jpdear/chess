@@ -4,7 +4,7 @@ import com.google.gson.Gson;
 import dataaccess.DataAccessException;
 import io.javalin.http.Context;
 import service.*;
-import service.result.ListGamesResult;
+import result.ListGamesResult;
 
 public class ListGamesHandler implements ServerHandler {
     private final GameService gameService;
