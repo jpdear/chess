@@ -33,7 +33,8 @@ public class DatabaseManager {
                         id INT NOT NULL AUTO_INCREMENT,
                         authToken VARCHAR(255) NOT NULL,
                         username VARCHAR(255) NOT NULL,
-                        PRIMARY KEY (id)
+                        PRIMARY KEY (id),
+                        UNIQUE (authToken)
                     )""";
             String createUserTable = """
                     CREATE TABLE IF NOT EXISTS user (
@@ -41,7 +42,8 @@ public class DatabaseManager {
                         username VARCHAR(255) NOT NULL,
                         password VARCHAR(255) NOT NULL,
                         email VARCHAR(255) NOT NULL,
-                        PRIMARY KEY (id)
+                        PRIMARY KEY (id),
+                        UNIQUE (username)
                     )""";
             String createGameTable = """
                     CREATE TABLE IF NOT EXISTS game (
