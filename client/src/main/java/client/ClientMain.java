@@ -5,27 +5,9 @@ import model.GameSummary;
 import ui.BoardRenderer;
 import ui.EscapeSequences;
 
-import java.io.IOException;
 import java.util.*;
 
 public class ClientMain {
-    private enum State {
-        QUIT("Quit"),
-        SIGNEDOUT("LOGGED OUT"),
-        SIGNEDIN("LOGGED IN");
-
-        private final String label;
-
-        State(String label) {
-            this.label = label;
-        }
-
-        @Override
-        public String toString() {
-            return label;
-        }
-    }
-
     private static final String INVALID_ARGS_MESSAGE =
             "Invalid number of arguments. "
                     + "Type 'help' to see a list of valid commands.";
@@ -35,8 +17,7 @@ public class ClientMain {
             "Error: Invalid game ID. Please enter a valid ID. Type 'list' to see games.";
     private static final String SESSION_EXPIRED_MESSAGE =
             "Your session has expired. Please log in again.";
-    private static State userState = State.SIGNEDOUT;
-    private static String userAuth;
+    private static boolean running = true;
     private static ArrayList<Integer> gamesList = new ArrayList<>();
     private static final Scanner SCANNER = new Scanner(System.in);
     private static final ServerFacade FACADE = new ServerFacade("http://localhost:8080");
@@ -44,8 +25,11 @@ public class ClientMain {
     public static void main(String[] args) {
         System.out.println("Welcome to Chess. Type 'help' to get started.");
 
-        while (userState != State.QUIT) {
-            System.out.print("[" + userState + "] >>> ");
+        while (running) {
+            String stateLabel = FACADE.isLoggedIn() ? "LOGGED IN" : "LOGGED OUT";
+
+            System.out.print("[" + stateLabel + "] >>> ");
+
             String input = SCANNER.nextLine();
 
             if (input.isBlank()) {
@@ -55,25 +39,21 @@ public class ClientMain {
             System.out.print(EscapeSequences.ERASE_SCREEN);
             System.out.flush();
 
-            String[] inputArgs = input.trim().split("\\s+");
+            String[] inputArgs = input.trim().split("//s+");
 
             try {
-                if (userState == State.SIGNEDOUT) {
-                    handlePreLogin(inputArgs);
-                } else {
+                if (FACADE.isLoggedIn()) {
                     handlePostLogin(inputArgs);
+                } else {
+                    handlePreLogin(inputArgs);
                 }
-            } catch (IOException e) {
-                System.out.println("Error: Could not connect to the server. Make sure it is running and try again.");
-            } catch (InterruptedException e) {
-                System.out.println("Error: The request was cancelled. Please try again.");
             } catch (Exception e) {
                 System.out.println("Error: Something went wrong. Please restart the application.");
             }
         }
     }
 
-    private static void handlePreLogin(String[] args) throws IOException, InterruptedException {
+    private static void handlePreLogin(String[] args) {
         List<String> commandArgs = getCommandArgs(args);
 
         switch (args[0].toLowerCase()) {
@@ -85,17 +65,17 @@ public class ClientMain {
         }
     }
 
-    private static void handlePostLogin(String[] args) throws IOException, InterruptedException {
+    private static void handlePostLogin(String[] args) {
         List<String> commandArgs = getCommandArgs(args);
 
         switch (args[0].toLowerCase()) {
+            case "help" -> printPostLoginHelp();
             case "create" -> createGame(commandArgs);
             case "list" -> listGames();
             case "join" -> joinGame(commandArgs);
             case "observe" -> observeGame(commandArgs);
             case "logout" -> logout();
             case "quit" -> quit();
-            case "help" -> printPostLoginHelp();
             default -> System.out.println(UNKNOWN_COMMAND_MESSAGE);
         }
     }
@@ -111,53 +91,48 @@ public class ClientMain {
         System.out.println("help - list valid commands");
     }
 
-    private static void login(List<String> commandArgs) throws IOException, InterruptedException {
+    private static void login(List<String> commandArgs) {
         if (isInvalidArgsLength(commandArgs.size(), 2)) {
             return;
         }
 
         System.out.println("Logging you in...");
 
-        Map<String, Object> result = FACADE.login(
-                commandArgs.get(0),
-                commandArgs.get(1)
-        );
+        try {
+            FACADE.login(commandArgs.get(0), commandArgs.get(1));
+        } catch (ServerException ex) {
+            printError(ex, Map.of(
+                    ServerException.Kind.BAD_REQUEST, "Please enter both a username and password.",
+                    ServerException.Kind.UNAUTHORIZED, "Incorrect username or password."
+            ));
 
-        if (isInvalidResult(result, Map.of(
-                400, "Please enter both a username and password.",
-                401, "Incorrect username or password."
-        ))) {
             return;
         }
 
-        System.out.println("Successfully logged in!");
+        gamesList.clear();
 
-        userAuth = result.get("authToken").toString();
-        userState = State.SIGNEDIN;
+        System.out.println("Successfully logged in!");
     }
 
-    private static void register(List<String> commandArgs) throws IOException, InterruptedException {
+    private static void register(List<String> commandArgs) {
         if (isInvalidArgsLength(commandArgs.size(), 3)) {
             return;
         }
 
         System.out.println("Creating your account...");
 
-        Map<String, Object> result = FACADE.register(
-                commandArgs.get(0),
-                commandArgs.get(1),
-                commandArgs.get(2)
-        );
+        try {
+            FACADE.register(commandArgs.get(0), commandArgs.get(1), commandArgs.get(2));
+        } catch (ServerException ex) {
+            printError(ex, Map.of(
+                    ServerException.Kind.BAD_REQUEST, "Please enter a username, password, and email.",
+                    ServerException.Kind.ALREADY_TAKEN, "That username is already taken."
+            ));
 
-        if (isInvalidResult(result, Map.of(
-                400, "Please enter a username, password, and email.",
-                403, "That username is already taken."
-        ))) {
             return;
         }
 
-        userAuth = result.get("authToken").toString();
-        userState = State.SIGNEDIN;
+        gamesList.clear();
 
         System.out.println("Account successfully created!");
     }
@@ -172,41 +147,43 @@ public class ClientMain {
         System.out.println("help - list valid commands");
     }
 
-    private static void createGame(List<String> commandArgs) throws IOException, InterruptedException {
+    private static void createGame(List<String> commandArgs) {
         if (isInvalidArgsLength(commandArgs.size(), 1)) {
             return;
         }
 
         System.out.println("Creating game...");
 
-        Map<String, Object> result = FACADE.createGame(userAuth, commandArgs.getFirst());
+        try {
+            FACADE.createGame(commandArgs.getFirst());
+        } catch (ServerException ex) {
+            printError(ex, Map.of(
+                    ServerException.Kind.BAD_REQUEST, "Please enter a game name."
+            ));
 
-        if (isInvalidResult(result, Map.of(
-                400, "Please enter a game name.",
-                401, SESSION_EXPIRED_MESSAGE
-        ))) {
             return;
         }
 
         System.out.println("Game successfully created!");
     }
 
-    private static void listGames() throws IOException, InterruptedException {
-        Map<String, Object> result = FACADE.listGames(userAuth);
+    private static void listGames() {
+        List<GameSummary> games;
 
-        if (isInvalidResult(result, Map.of(
-                401, SESSION_EXPIRED_MESSAGE
-        ))) {
+        try {
+            games = FACADE.listGames();
+        } catch (ServerException ex) {
+            printError(ex, Map.of());
+
             return;
         }
 
         gamesList.clear();
+
         System.out.println("All Games:");
 
-        GameSummary[] games = (GameSummary[]) result.get("games");
-
-        for (int i = 0; i < games.length; i++) {
-            GameSummary game = games[i];
+        for (int i = 0; i < games.size(); i++) {
+            GameSummary game = games.get(i);
 
             gamesList.add(game.gameID());
 
@@ -217,7 +194,7 @@ public class ClientMain {
         }
     }
 
-    private static void joinGame(List<String> commandArgs) throws IOException, InterruptedException {
+    private static void joinGame(List<String> commandArgs) {
         if (isInvalidArgsLength(commandArgs.size(), 2)) {
             return;
         }
@@ -227,8 +204,6 @@ public class ClientMain {
         if (gameID == null) {
             return;
         }
-
-        System.out.println("Joining game...");
 
         ChessGame.TeamColor teamColor = parseColor(commandArgs.get(1));
 
@@ -240,13 +215,14 @@ public class ClientMain {
 
         System.out.println("Joining game...");
 
-        Map<String, Object> result = FACADE.joinGame(userAuth, gameID, teamColor);
+        try {
+            FACADE.joinGame(gameID, teamColor);
+        } catch (ServerException ex) {
+            printError(ex, Map.of(
+                    ServerException.Kind.BAD_REQUEST, "That game no longer exists. Type 'list' to refresh.",
+                    ServerException.Kind.ALREADY_TAKEN, "That color is already taken for this game."
+            ));
 
-        if (isInvalidResult(result, Map.of(
-                400, "That game no longer exists. Type 'list' to refresh.",
-                401, SESSION_EXPIRED_MESSAGE,
-                403, "That color is already taken for this game."
-        ))) {
             return;
         }
 
@@ -271,28 +247,26 @@ public class ClientMain {
         BoardRenderer.renderBoard(new ChessGame().getBoard(), ChessGame.TeamColor.WHITE);
     }
 
-    private static void logout() throws IOException, InterruptedException {
+    private static void logout() {
         System.out.println("Logging you out...");
 
-        Map<String, Object> result = FACADE.logout(userAuth);
+        try {
+            FACADE.logout();
+        } catch (ServerException ex) {
+            printError(ex, Map.of());
 
-        if (isInvalidResult(result, Map.of(
-                401, SESSION_EXPIRED_MESSAGE
-        ))) {
             return;
         }
 
-        userAuth = null;
-        userState = State.SIGNEDOUT;
-
         gamesList.clear();
+
         System.out.println("Successfully logged out.");
     }
 
     private static void quit() {
         System.out.println("Goodbye!");
 
-        userState = State.QUIT;
+        running = false;
     }
 
     private static boolean isInvalidArgsLength(int size, int requiredArgs) {
@@ -323,28 +297,25 @@ public class ClientMain {
         }
     }
 
-    private static ChessGame.TeamColor parseColor(String arg) {
-        return switch (arg.toUpperCase()) {
+    private static ChessGame.TeamColor parseColor(String args) {
+        return switch (args.toUpperCase()) {
             case "WHITE" -> ChessGame.TeamColor.WHITE;
             case "BLACK" -> ChessGame.TeamColor.BLACK;
             default -> null;
         };
     }
 
-    private static boolean isInvalidResult(Map<String, Object> result, Map<Integer, String> messages) {
-        if (!(boolean) result.get("success")) {
-            int status = (int) result.get("status");
+    private static void printError(ServerException ex, Map<ServerException.Kind, String> messages) {
+        String message = messages.getOrDefault(ex.kind(), defaultMessage(ex.kind()));
 
-            System.out.println(
-                    "Error: " + messages.getOrDefault(
-                            status,
-                            "Something went wrong. Please try again."
-                    )
-            );
+        System.out.println("Error: " + message);
+    }
 
-            return true;
-        }
-
-        return false;
+    private static String defaultMessage(ServerException.Kind kind) {
+        return switch (kind) {
+            case UNAUTHORIZED -> SESSION_EXPIRED_MESSAGE;
+            case UNREACHABLE -> "Could not connect to the server. Make sure it is running and try again.";
+            default -> "Something went wrong. Please try again";
+        };
     }
 }
