@@ -13,10 +13,12 @@ public class MemoryUserDAO implements UserDAO {
     }
 
     @Override
-    public UserData createUser(String username, String password, String email) {
+    public UserData createUser(String username, String password, String email) throws DuplicateKeyException {
         UserData user = new UserData(username, password, email);
 
-        users.put(username, user);
+        if (users.putIfAbsent(username, user) != null) {
+            throw new DuplicateKeyException("Error: username already exists");
+        }
 
         return user;
     }

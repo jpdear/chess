@@ -9,6 +9,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 public class SQLUserDAO implements UserDAO {
+    private static final int MY_SQL_DUPLICATE_ENTRY = 1062;
+
     @Override
     public void clear() throws DataAccessException {
         try (Connection conn = DatabaseManager.getConnection()) {
@@ -31,6 +33,10 @@ public class SQLUserDAO implements UserDAO {
             preparedStatement.setString(3, email);
             preparedStatement.executeUpdate();
         } catch (SQLException ex) {
+            if (ex.getErrorCode() == MY_SQL_DUPLICATE_ENTRY) {
+                throw new DuplicateKeyException("Error: username already exists", ex);
+            }
+
             throw new DataAccessException(String.format("Error: %s", ex.getMessage()), ex);
         }
 
