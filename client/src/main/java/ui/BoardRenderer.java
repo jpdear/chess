@@ -9,7 +9,8 @@ import chess.ChessPiece.PieceType;
 public class BoardRenderer {
     private static final String[] COL_LABELS = {"a", "b", "c", "d", "e", "f", "g", "h"};
 
-    public static void renderBoard(ChessBoard chessBoard, ChessGame.TeamColor color) {
+    public static String renderBoard(ChessBoard chessBoard, ChessGame.TeamColor color) {
+        StringBuilder out = new StringBuilder();
         ChessPiece[][] board = chessBoard.getBoard();
         int rowStart = color == TeamColor.WHITE
                 ? 7 : 0;
@@ -20,15 +21,15 @@ public class BoardRenderer {
         int colItr = color == TeamColor.WHITE
                 ? 1 : -1;
 
-        System.out.print("  ");
+        out.append("  ");
 
         for (int i = colStart; i >= 0 && i < board.length; i += colItr) {
-            System.out.print("\u2003" + COL_LABELS[i] + "\u2003");
+            out.append("\u2003").append(COL_LABELS[i]).append("\u2003");
         }
 
         for (int row = rowStart; inBounds(board.length, row, color); row += rowItr) {
-            System.out.println();
-            System.out.print(row+1 + " ");
+            out.append("\n");
+            out.append(row + 1).append(" ");
             for (int col = colStart; col >= 0 && col < board.length; col += colItr) {
                 ChessPiece piece = board[row][col];
                 boolean isDark = (row + col) % 2 == 0;
@@ -36,10 +37,11 @@ public class BoardRenderer {
                         ? EscapeSequences.SET_BG_COLOR_DARK_GREY
                         : EscapeSequences.SET_BG_COLOR_LIGHT_GREY;
 
-                System.out.print(bg);
+                out.append(bg);
 
                 if (piece == null) {
-                    System.out.print(EscapeSequences.EMPTY);
+                    out.append(EscapeSequences.EMPTY);
+
                     continue;
                 }
 
@@ -70,23 +72,23 @@ public class BoardRenderer {
                             : EscapeSequences.BLACK_KING;
                 };
 
-                System.out.print(textColor);
-                System.out.print(pieceIcon);
+                out.append(textColor);
+                out.append(pieceIcon);
             }
 
-            System.out.print(EscapeSequences.RESET_BG_COLOR);
-            System.out.print(EscapeSequences.RESET_TEXT_COLOR);
-            System.out.print(" " + (row+1));
+            out.append(EscapeSequences.RESET_BG_COLOR);
+            out.append(EscapeSequences.RESET_TEXT_COLOR);
+            out.append(" ").append(row + 1);
         }
 
-        System.out.println();
-        System.out.print("  ");
+        out.append("\n");
+        out.append("  ");
 
         for (int i = colStart; i >= 0 && i < board.length; i += colItr) {
-            System.out.print("\u2003" + COL_LABELS[i] + "\u2003");
+            out.append("\u2003").append(COL_LABELS[i]).append("\u2003");
         }
 
-        System.out.println();
+        return out.toString();
     }
 
     private static Boolean inBounds(int length, int index, TeamColor color) {
