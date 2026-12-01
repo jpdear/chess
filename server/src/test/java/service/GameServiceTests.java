@@ -6,7 +6,7 @@ import dataaccess.memory.MemoryGameDAO;
 import model.GameData;
 import request.CreateGameRequest;
 import result.CreateGameResult;
-import result.GameListEntry;
+import model.GameSummary;
 import request.JoinGameRequest;
 import result.ListGamesResult;
 import org.junit.jupiter.api.*;
@@ -61,13 +61,13 @@ public class GameServiceTests {
 
         assertEquals(2, result.games().size());
 
-        GameListEntry first = findEntry(result, firstID);
+        GameSummary first = findEntry(result, firstID);
 
         assertEquals("first", first.gameName());
         assertEquals("alice", first.whiteUsername());
         assertNull(first.blackUsername());
 
-        GameListEntry second = findEntry(result, secondID);
+        GameSummary second = findEntry(result, secondID);
 
         assertEquals("second", second.gameName());
         assertNull(second.whiteUsername());
@@ -146,7 +146,7 @@ public class GameServiceTests {
         assertNull(gameDAO.getGame(gameID).whiteUsername());
     }
 
-    private GameListEntry findEntry(ListGamesResult result, int gameID) {
+    private GameSummary findEntry(ListGamesResult result, int gameID) {
         return result.games().stream()
                 .filter(entry -> entry.gameID() == gameID)
                 .findFirst()

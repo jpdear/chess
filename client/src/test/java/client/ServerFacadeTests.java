@@ -2,7 +2,7 @@ package client;
 
 import chess.ChessGame;
 import org.junit.jupiter.api.*;
-import result.GameListEntry;
+import model.GameSummary;
 import server.Server;
 
 import java.io.IOException;
@@ -180,7 +180,7 @@ public class ServerFacadeTests {
 
         Assertions.assertTrue((Boolean) result.get("success"));
 
-        GameListEntry[] games = (GameListEntry[]) result.get("games");
+        GameSummary[] games = (GameSummary[]) result.get("games");
 
         Assertions.assertEquals(1, games.length);
         Assertions.assertEquals("gameName", games[0].gameName());

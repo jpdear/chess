@@ -6,6 +6,7 @@ import dataaccess.*;
 import model.AuthData;
 import model.GameData;
 import model.UserData;
+import model.GameSummary;
 import org.mindrot.jbcrypt.BCrypt;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.*;
@@ -326,9 +327,10 @@ public class SQLDataAccessTests {
             init.setString(3, new Gson().toJson(new ChessGame()));
             init.executeUpdate();
 
-            Collection<GameData> games = gameDAO.listGames();
+            Collection<GameSummary> games = gameDAO.listGames();
 
             Assertions.assertEquals(3, games.size());
+            Assertions.assertTrue(games.contains(new GameSummary(1, "white1", "black1", "game1")));
         } catch (SQLException ex) {
             throw new DataAccessException(String.format("Error: %s", ex.getMessage()), ex);
         }
