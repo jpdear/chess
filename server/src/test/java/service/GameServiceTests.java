@@ -1,8 +1,8 @@
 package service;
 
 import chess.ChessGame;
-import dataaccess.MemoryAuthDAO;
-import dataaccess.MemoryGameDAO;
+import dataaccess.memory.MemoryAuthDAO;
+import dataaccess.memory.MemoryGameDAO;
 import model.GameData;
 import service.request.CreateGameRequest;
 import service.result.CreateGameResult;

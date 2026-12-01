@@ -1,5 +1,6 @@
-package dataaccess;
+package dataaccess.memory;
 
+import dataaccess.*;
 import model.AuthData;
 
 import java.util.HashMap;
