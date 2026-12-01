@@ -1,6 +1,8 @@
 package client;
 
+import chess.ChessGame;
 import org.junit.jupiter.api.*;
+import result.GameListEntry;
 import server.Server;
 
 import java.io.IOException;
@@ -177,7 +179,12 @@ public class ServerFacadeTests {
         Map<String, Object> result = facade.listGames(authToken);
 
         Assertions.assertTrue((Boolean) result.get("success"));
-        Assertions.assertNotNull(result.get("games"));
+
+        GameListEntry[] games = (GameListEntry[]) result.get("games");
+
+        Assertions.assertEquals(1, games.length);
+        Assertions.assertEquals("gameName", games[0].gameName());
+        Assertions.assertNull(games[0].whiteUsername());
     }
 
     @Test
@@ -200,7 +207,7 @@ public class ServerFacadeTests {
 
         Assertions.assertTrue((Boolean) createGameResult.get("success"));
 
-        Map<String, Object> joinGameResult = facade.joinGame(authToken, gameID, "white");
+        Map<String, Object> joinGameResult = facade.joinGame(authToken, gameID, ChessGame.TeamColor.WHITE);
 
         Assertions.assertTrue((Boolean) joinGameResult.get("success"));
     }
@@ -215,7 +222,7 @@ public class ServerFacadeTests {
 
         Assertions.assertTrue((Boolean) createGameResult.get("success"));
 
-        Map<String, Object> joinGameResult = facade.joinGame(authToken, gameID, "black");
+        Map<String, Object> joinGameResult = facade.joinGame(authToken, gameID, ChessGame.TeamColor.BLACK);
 
         Assertions.assertTrue((Boolean) joinGameResult.get("success"));
     }
@@ -234,15 +241,15 @@ public class ServerFacadeTests {
 
         Assertions.assertTrue((Boolean) createGameResult.get("success"));
 
-        Map<String, Object> joinResultOne = facade.joinGame(authTokenOne, gameID, "white");
+        Map<String, Object> joinResultOne = facade.joinGame(authTokenOne, gameID, ChessGame.TeamColor.WHITE);
 
         Assertions.assertTrue((Boolean) joinResultOne.get("success"));
 
-        Map<String, Object> joinResultTwo = facade.joinGame(authTokenTwo, gameID, "black");
+        Map<String, Object> joinResultTwo = facade.joinGame(authTokenTwo, gameID, ChessGame.TeamColor.BLACK);
 
         Assertions.assertTrue((Boolean) joinResultTwo.get("success"));
 
-        Map<String, Object> joinResultThree = facade.joinGame(authTokenThree, gameID, "white");
+        Map<String, Object> joinResultThree = facade.joinGame(authTokenThree, gameID, ChessGame.TeamColor.WHITE);
 
         Assertions.assertFalse((Boolean) joinResultThree.get("success"));
         Assertions.assertNotNull(joinResultThree.get("message"));
@@ -262,15 +269,15 @@ public class ServerFacadeTests {
 
         Assertions.assertTrue((Boolean) createGameResult.get("success"));
 
-        Map<String, Object> joinResultOne = facade.joinGame(authTokenOne, gameID, "white");
+        Map<String, Object> joinResultOne = facade.joinGame(authTokenOne, gameID, ChessGame.TeamColor.WHITE);
 
         Assertions.assertTrue((Boolean) joinResultOne.get("success"));
 
-        Map<String, Object> joinResultTwo = facade.joinGame(authTokenTwo, gameID, "black");
+        Map<String, Object> joinResultTwo = facade.joinGame(authTokenTwo, gameID, ChessGame.TeamColor.BLACK);
 
         Assertions.assertTrue((Boolean) joinResultTwo.get("success"));
 
-        Map<String, Object> joinResultThree = facade.joinGame(authTokenThree, gameID, "black");
+        Map<String, Object> joinResultThree = facade.joinGame(authTokenThree, gameID, ChessGame.TeamColor.BLACK);
 
         Assertions.assertFalse((Boolean) joinResultThree.get("success"));
         Assertions.assertNotNull(joinResultThree.get("message"));
@@ -286,7 +293,7 @@ public class ServerFacadeTests {
 
         Assertions.assertTrue((Boolean) createGameResult.get("success"));
 
-        Map<String, Object> joinGameResult = facade.joinGame("", gameID, "white");
+        Map<String, Object> joinGameResult = facade.joinGame("", gameID, ChessGame.TeamColor.WHITE);
 
         Assertions.assertFalse((Boolean) joinGameResult.get("success"));
         Assertions.assertNotNull(joinGameResult.get("message"));
@@ -302,7 +309,7 @@ public class ServerFacadeTests {
 
         Assertions.assertTrue((Boolean) createGameResult.get("success"));
 
-        Map<String, Object> joinGameResult = facade.joinGame(authToken, gameID, "");
+        Map<String, Object> joinGameResult = facade.joinGame(authToken, gameID, null);
 
         Assertions.assertFalse((Boolean) joinGameResult.get("success"));
         Assertions.assertNotNull(joinGameResult.get("message"));
@@ -313,7 +320,7 @@ public class ServerFacadeTests {
         String authToken = registerAndLogin("username", "password");
         Assertions.assertNotNull(authToken);
 
-        Map<String, Object> joinGameResult = facade.joinGame("", 1, "white");
+        Map<String, Object> joinGameResult = facade.joinGame("", 1, ChessGame.TeamColor.WHITE);
 
         Assertions.assertFalse((Boolean) joinGameResult.get("success"));
         Assertions.assertNotNull(joinGameResult.get("message"));
