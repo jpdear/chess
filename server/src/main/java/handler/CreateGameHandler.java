@@ -35,9 +35,7 @@ public class CreateGameHandler implements ServerHandler {
             throw new BadRequestException("Error: bad request");
         }
 
-        CreateGameRequest fullRequest = new CreateGameRequest(authToken, request.gameName());
-
-        CreateGameResult result = gameService.createGame(fullRequest);
+        CreateGameResult result = gameService.createGame(authToken, request);
 
         return gson.toJson(result);
     }

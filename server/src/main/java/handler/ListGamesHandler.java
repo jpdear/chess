@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import dataaccess.DataAccessException;
 import io.javalin.http.Context;
 import service.*;
-import service.request.ListGamesRequest;
 import service.result.ListGamesResult;
 
 public class ListGamesHandler implements ServerHandler {
@@ -23,8 +22,7 @@ public class ListGamesHandler implements ServerHandler {
             throw new UserNotFoundException("Error: unauthorized");
         }
 
-        ListGamesRequest request = new ListGamesRequest(authToken);
-        ListGamesResult result = gameService.listGames(request);
+        ListGamesResult result = gameService.listGames(authToken);
 
         return gson.toJson(result);
     }

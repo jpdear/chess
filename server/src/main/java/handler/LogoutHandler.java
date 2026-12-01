@@ -3,7 +3,6 @@ package handler;
 import dataaccess.DataAccessException;
 import io.javalin.http.Context;
 import service.*;
-import service.request.LogoutRequest;
 
 public class LogoutHandler implements ServerHandler {
     private final UserService userService;
@@ -20,9 +19,7 @@ public class LogoutHandler implements ServerHandler {
             throw new UserNotFoundException("Error: unauthorized");
         }
 
-        LogoutRequest request = new LogoutRequest(authToken);
-
-        userService.logout(request);
+        userService.logout(authToken);
 
         return "";
     }
