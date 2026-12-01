@@ -8,7 +8,6 @@ import service.request.CreateGameRequest;
 import service.result.CreateGameResult;
 import service.result.GameListEntry;
 import service.request.JoinGameRequest;
-import service.request.ListGamesRequest;
 import service.result.ListGamesResult;
 import org.junit.jupiter.api.*;
 
@@ -32,7 +31,7 @@ public class GameServiceTests {
 
     @Test
     public void createGameSuccess() throws Exception {
-        CreateGameResult result = gameService.createGame(new CreateGameRequest(aliceToken, "myGame"));
+        CreateGameResult result = gameService.createGame(aliceToken, new CreateGameRequest("myGame"));
 
         GameData stored = gameDAO.getGame(result.gameID());
 
@@ -46,19 +45,19 @@ public class GameServiceTests {
     @Test
     public void createGameBadToken() throws Exception {
         assertThrows(UserNotFoundException.class, () ->
-                gameService.createGame(new CreateGameRequest("not-a-real-token", "myGame")));
+                gameService.createGame("not-a-real-token", new CreateGameRequest("myGame")));
 
         assertTrue(gameDAO.listGames().isEmpty());
     }
 
     @Test
     public void listGamesSuccess() throws Exception {
-        int firstID = gameService.createGame(new CreateGameRequest(aliceToken, "first")).gameID();
-        int secondID = gameService.createGame(new CreateGameRequest(aliceToken, "second")).gameID();
+        int firstID = gameService.createGame(aliceToken, new CreateGameRequest("first")).gameID();
+        int secondID = gameService.createGame(aliceToken, new CreateGameRequest("second")).gameID();
 
-        gameService.joinGame(new JoinGameRequest(aliceToken, ChessGame.TeamColor.WHITE, firstID));
+        gameService.joinGame(aliceToken, new JoinGameRequest(ChessGame.TeamColor.WHITE, firstID));
 
-        ListGamesResult result = gameService.listGames(new ListGamesRequest(bobToken));
+        ListGamesResult result = gameService.listGames(bobToken);
 
         assertEquals(2, result.games().size());
 
@@ -78,14 +77,14 @@ public class GameServiceTests {
     @Test
     public void listGamesBadToken() {
         assertThrows(UserNotFoundException.class, () ->
-                gameService.listGames(new ListGamesRequest("not-a-real-token")));
+                gameService.listGames("not-a-real-token"));
     }
 
     @Test
     public void joinGameAsWhiteSuccess() throws Exception {
-        int gameID = gameService.createGame(new CreateGameRequest(aliceToken, "myGame")).gameID();
+        int gameID = gameService.createGame(aliceToken, new CreateGameRequest("myGame")).gameID();
 
-        gameService.joinGame(new JoinGameRequest(aliceToken, ChessGame.TeamColor.WHITE, gameID));
+        gameService.joinGame(aliceToken, new JoinGameRequest(ChessGame.TeamColor.WHITE, gameID));
 
         GameData stored = gameDAO.getGame(gameID);
 
@@ -96,9 +95,9 @@ public class GameServiceTests {
 
     @Test
     public void joinGameAsBlackSuccess() throws Exception {
-        int gameID = gameService.createGame(new CreateGameRequest(aliceToken, "myGame")).gameID();
+        int gameID = gameService.createGame(aliceToken, new CreateGameRequest("myGame")).gameID();
 
-        gameService.joinGame(new JoinGameRequest(aliceToken, ChessGame.TeamColor.BLACK, gameID));
+        gameService.joinGame(aliceToken, new JoinGameRequest(ChessGame.TeamColor.BLACK, gameID));
 
         GameData stored = gameDAO.getGame(gameID);
 
@@ -109,24 +108,24 @@ public class GameServiceTests {
 
     @Test
     public void joinGameWhiteTaken() throws Exception {
-        int gameID = gameService.createGame(new CreateGameRequest(aliceToken, "myGame")).gameID();
+        int gameID = gameService.createGame(aliceToken, new CreateGameRequest("myGame")).gameID();
 
-        gameService.joinGame(new JoinGameRequest(bobToken, ChessGame.TeamColor.WHITE, gameID));
+        gameService.joinGame(bobToken, new JoinGameRequest(ChessGame.TeamColor.WHITE, gameID));
 
         assertThrows(AlreadyTakenException.class, () ->
-                gameService.joinGame(new JoinGameRequest(aliceToken, ChessGame.TeamColor.WHITE, gameID)));
+                gameService.joinGame(aliceToken, new JoinGameRequest(ChessGame.TeamColor.WHITE, gameID)));
 
         assertEquals("bob", gameDAO.getGame(gameID).whiteUsername());
     }
 
     @Test
     public void joinGameBlackTaken() throws Exception {
-        int gameID = gameService.createGame(new CreateGameRequest(aliceToken, "myGame")).gameID();
+        int gameID = gameService.createGame(aliceToken, new CreateGameRequest("myGame")).gameID();
 
-        gameService.joinGame(new JoinGameRequest(bobToken, ChessGame.TeamColor.BLACK, gameID));
+        gameService.joinGame(bobToken, new JoinGameRequest(ChessGame.TeamColor.BLACK, gameID));
 
         assertThrows(AlreadyTakenException.class, () ->
-                gameService.joinGame(new JoinGameRequest(aliceToken, ChessGame.TeamColor.BLACK, gameID)));
+                gameService.joinGame(aliceToken, new JoinGameRequest(ChessGame.TeamColor.BLACK, gameID)));
 
         assertEquals("bob", gameDAO.getGame(gameID).blackUsername());
     }
@@ -134,15 +133,15 @@ public class GameServiceTests {
     @Test
     public void joinGameNonexistentGame() {
         assertThrows(BadRequestException.class, () ->
-                gameService.joinGame(new JoinGameRequest(aliceToken, ChessGame.TeamColor.WHITE, -1)));
+                gameService.joinGame(aliceToken, new JoinGameRequest(ChessGame.TeamColor.WHITE, -1)));
     }
 
     @Test
     public void joinGameBadToken() throws Exception {
-        int gameID = gameService.createGame(new CreateGameRequest(aliceToken, "myGame")).gameID();
+        int gameID = gameService.createGame(aliceToken, new CreateGameRequest("myGame")).gameID();
 
         assertThrows(UserNotFoundException.class, () ->
-                gameService.joinGame(new JoinGameRequest("not-a-real-token", ChessGame.TeamColor.WHITE, gameID)));
+                gameService.joinGame("not-a-real-token", new JoinGameRequest(ChessGame.TeamColor.WHITE, gameID)));
 
         assertNull(gameDAO.getGame(gameID).whiteUsername());
     }

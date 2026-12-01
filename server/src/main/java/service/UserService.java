@@ -9,7 +9,6 @@ import model.UserData;
 import org.mindrot.jbcrypt.BCrypt;
 import service.request.LoginRequest;
 import service.result.LoginResult;
-import service.request.LogoutRequest;
 import service.request.RegisterRequest;
 import service.result.RegisterResult;
 
@@ -54,13 +53,13 @@ public class UserService {
         return new LoginResult(username, auth.authToken());
     }
 
-    public void logout(LogoutRequest request) throws DataAccessException, UserNotFoundException {
-        AuthData auth = authDAO.getAuth(request.authToken());
+    public void logout(String authToken) throws DataAccessException, UserNotFoundException {
+        AuthData auth = authDAO.getAuth(authToken);
 
         if (auth == null) {
             throw new UserNotFoundException("Error: unauthorized");
         }
 
-        authDAO.deleteAuth(request.authToken());
+        authDAO.deleteAuth(authToken);
     }
 }

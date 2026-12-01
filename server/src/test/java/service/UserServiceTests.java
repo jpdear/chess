@@ -6,7 +6,6 @@ import model.AuthData;
 import model.UserData;
 import org.mindrot.jbcrypt.BCrypt;
 import service.request.LoginRequest;
-import service.request.LogoutRequest;
 import service.request.RegisterRequest;
 import service.result.RegisterResult;
 import org.junit.jupiter.api.*;
@@ -70,7 +69,7 @@ public class UserServiceTests {
     public void logoutSuccess() throws Exception {
         RegisterResult registered = userService.register(new RegisterRequest("alice", "pass123", "alice@mail.com"));
 
-        userService.logout(new LogoutRequest(registered.authToken()));
+        userService.logout(registered.authToken());
 
         assertNull(authDAO.getAuth(registered.authToken()));
     }
@@ -78,6 +77,6 @@ public class UserServiceTests {
     @Test
     public void logoutBadToken() {
         assertThrows(UserNotFoundException.class, () ->
-                userService.logout(new LogoutRequest("not-a-real-token")));
+                userService.logout("not-a-real-token"));
     }
 }
