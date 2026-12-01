@@ -1,6 +1,6 @@
-package result;
+package model;
 
-public record GameListEntry(
+public record GameSummary(
         int gameID,
         String whiteUsername,
         String blackUsername,
