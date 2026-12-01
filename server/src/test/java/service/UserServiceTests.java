@@ -45,6 +45,14 @@ public class UserServiceTests {
     }
 
     @Test
+    public void registerDuplicateUsername() throws Exception {
+        userService.register(new RegisterRequest("alice", "pass123", "alice@mail.com"));
+
+        assertThrows(AlreadyTakenException.class, () ->
+                userService.register(new RegisterRequest("alice", "other", "other@mail.com")));
+    }
+
+    @Test
     public void loginUnknownUser() {
         assertThrows(UserNotFoundException.class, () ->
                 userService.login(new LoginRequest("nobody", "pass123")));

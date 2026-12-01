@@ -209,6 +209,15 @@ public class SQLDataAccessTests {
     }
 
     @Test
+    public void createUserDuplicate() throws DataAccessException {
+        userDAO.createUser("user1", "hash1", "email1@email.com");
+
+        Assertions.assertThrows(DuplicateKeyException.class, () ->
+                userDAO.createUser("user1", "hash2", "email2@email.com"));
+        Assertions.assertEquals(1, countRows("user"));
+    }
+
+    @Test
     public void createGameSuccess() throws DataAccessException {
         GameData game = gameDAO.createGame("gamename");
 
@@ -273,6 +282,33 @@ public class SQLDataAccessTests {
         } catch (SQLException ex) {
             throw new DataAccessException(String.format("Error: %s", ex.getMessage()), ex);
         }
+    }
+
+    @Test
+    public void claimSeatSuccess() throws DataAccessException {
+        int gameID = gameDAO.createGame("game").gameID();
+
+        Assertions.assertTrue(gameDAO.claimSeat(gameID, ChessGame.TeamColor.WHITE, "white"));
+
+        GameData stored = gameDAO.getGame(gameID);
+
+        Assertions.assertEquals("white", stored.whiteUsername());
+        Assertions.assertNull(stored.blackUsername());
+    }
+
+    @Test
+    public void claimSeatAlreadyTaken() throws DataAccessException {
+        int gameID = gameDAO.createGame("game").gameID();
+
+        gameDAO.claimSeat(gameID, ChessGame.TeamColor.BLACK, "first");
+
+        Assertions.assertFalse(gameDAO.claimSeat(gameID, ChessGame.TeamColor.BLACK, "second"));
+        Assertions.assertEquals("first", gameDAO.getGame(gameID).blackUsername());
+    }
+
+    @Test
+    public void claimSeatNoSuchGame() throws DataAccessException {
+        Assertions.assertFalse(gameDAO.claimSeat(999, ChessGame.TeamColor.WHITE, "white"));
     }
 
     @Test
