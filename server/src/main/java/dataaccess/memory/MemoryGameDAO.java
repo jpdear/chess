@@ -51,4 +51,27 @@ public class MemoryGameDAO implements GameDAO {
     public void updateGame(GameData game) throws DataAccessException {
         games.put(game.gameID(), game);
     }
+
+    @Override
+    public boolean claimSeat(int gameID, ChessGame.TeamColor color, String username) throws DataAccessException {
+        GameData game = games.get(gameID);
+
+        if (game == null) {
+            return false;
+        }
+
+        String current = color == ChessGame.TeamColor.WHITE ? game.whiteUsername() : game.blackUsername();
+
+        if (current != null) {
+            return false;
+        }
+
+        GameData updated = color == ChessGame.TeamColor.WHITE
+                ? new GameData(gameID, username, game.blackUsername(), game.gameName(), game.game())
+                : new GameData(gameID, game.whiteUsername(), username, game.gameName(), game.game());
+
+        games.put(gameID, updated);
+
+        return true;
+    }
 }

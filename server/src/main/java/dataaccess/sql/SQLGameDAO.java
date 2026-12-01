@@ -8,7 +8,6 @@ import model.GameData;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
 
 public class SQLGameDAO implements GameDAO {
     private final Gson serializer = new Gson();
@@ -123,6 +122,25 @@ public class SQLGameDAO implements GameDAO {
             preparedStatement.setString(4, serializer.toJson(game.game()));
             preparedStatement.setInt(5, game.gameID());
             preparedStatement.executeUpdate();
+        } catch (SQLException ex) {
+            throw new DataAccessException(String.format("Error: %s", ex.getMessage()), ex);
+        }
+    }
+
+    @Override
+    public boolean claimSeat(int gameID, ChessGame.TeamColor color, String username) throws DataAccessException {
+        String sql = switch (color) {
+            case WHITE -> "UPDATE game SET whiteUsername = ? WHERE id = ? AND whiteUsername IS NULL";
+            case BLACK -> "UPDATE game SET blackUsername = ? WHERE id =? AND blackUsername IS NULL";
+        };
+
+        try (Connection conn = DatabaseManager.getConnection()) {
+            PreparedStatement preparedStatement = conn.prepareStatement(sql);
+
+            preparedStatement.setString(1, username);
+            preparedStatement.setInt(2, gameID);
+
+            return preparedStatement.executeUpdate() == 1;
         } catch (SQLException ex) {
             throw new DataAccessException(String.format("Error: %s", ex.getMessage()), ex);
         }
