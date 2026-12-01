@@ -3,6 +3,7 @@ package client;
 import chess.ChessGame;
 import model.GameData;
 import ui.BoardRenderer;
+import ui.EscapeSequences;
 
 import java.io.IOException;
 import java.util.*;
@@ -50,6 +51,9 @@ public class ClientMain {
             if (input.isBlank()) {
                 continue;
             }
+
+            System.out.print(EscapeSequences.ERASE_SCREEN);
+            System.out.flush();
 
             String[] inputArgs = input.trim().split("\\s+");
 
