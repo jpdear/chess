@@ -4,6 +4,8 @@ import com.google.gson.Gson;
 import dataaccess.*;
 import dataaccess.sql.*;
 import handler.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import service.AlreadyTakenException;
 import service.BadRequestException;
 import service.UserNotFoundException;
@@ -16,6 +18,8 @@ import service.UserService;
 import java.util.Map;
 
 public class Server {
+    private static final Logger LOG = LoggerFactory.getLogger(Server.class);
+
     private final Javalin javalin;
 
     private final UserDAO userDAO = new SQLUserDAO();
@@ -51,9 +55,8 @@ public class Server {
                 .put("/game", this::joinGame)
                 .exception(BadRequestException.class, (e, ctx) -> addMessageToContext(ctx, 400, e.getMessage()))
                 .exception(AlreadyTakenException.class, (e, ctx) -> addMessageToContext(ctx, 403, e.getMessage()))
-                .exception(DataAccessException.class, (e, ctx) -> addMessageToContext(ctx, 500, e.getMessage()))
                 .exception(UserNotFoundException.class, (e, ctx) -> addMessageToContext(ctx, 401, e.getMessage()))
-                .exception(Exception.class, (e, ctx) -> addMessageToContext(ctx, 500, String.format("Error: %s", e.getMessage())));
+                .exception(Exception.class, (e, ctx) -> handleServerError(ctx, e));
     }
 
     private void addMessageToContext(Context ctx, int status, String message) {
@@ -63,6 +66,11 @@ public class Server {
         ctx.contentType("application/json");
         ctx.result(json);
         ctx.status(status);
+    }
+
+    private void handleServerError(Context ctx, Exception e) {
+        LOG.error("Unhandled error on {} {}", ctx.method(), ctx.path(), e);
+        addMessageToContext(ctx, 500, "Error: internal server error");
     }
 
     private void addSuccessToContext(Context ctx, String result) {
