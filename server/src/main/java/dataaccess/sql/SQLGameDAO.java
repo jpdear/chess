@@ -4,6 +4,7 @@ import dataaccess.*;
 import chess.ChessGame;
 import com.google.gson.Gson;
 import model.GameData;
+import model.GameSummary;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -37,8 +38,16 @@ public class SQLGameDAO implements GameDAO {
     }
 
     @Override
-    public Collection<GameData> listGames() throws DataAccessException {
-        return SQLExecutor.queryAll(SELECT_GAME, this::readGame);
+    public Collection<GameSummary> listGames() throws DataAccessException {
+        return SQLExecutor.queryAll(
+                "SELECT id, whiteUsername, blackUsername, gameName FROM game",
+                row -> new GameSummary(
+                        row.getInt("id"),
+                        row.getString("whiteUsername"),
+                        row.getString("blackUsername"),
+                        row.getString("gameName")
+                )
+        );
     }
 
     @Override
