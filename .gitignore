@@ -13,3 +13,4 @@ out/
 server/**/db.properties
 
 local/
+architecture-report.md
