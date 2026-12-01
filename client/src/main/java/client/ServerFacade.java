@@ -7,7 +7,7 @@ import request.CreateGameRequest;
 import request.JoinGameRequest;
 import request.LoginRequest;
 import request.RegisterRequest;
-import result.GameListEntry;
+import model.GameSummary;
 
 import java.io.IOException;
 import java.lang.reflect.Type;
@@ -63,7 +63,7 @@ public class ServerFacade {
         Map<String, Object> result = handleResponse(response);
 
         if (result.containsKey("games")) {
-            GameListEntry[] games = gson.fromJson(gson.toJsonTree(result.get("games")), GameListEntry[].class);
+            GameSummary[] games = gson.fromJson(gson.toJsonTree(result.get("games")), GameSummary[].class);
 
             result.put("games", games);
         }

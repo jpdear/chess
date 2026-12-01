@@ -5,11 +5,8 @@ import model.AuthData;
 import model.GameData;
 import request.CreateGameRequest;
 import result.CreateGameResult;
-import result.GameListEntry;
 import request.JoinGameRequest;
 import result.ListGamesResult;
-
-import java.util.ArrayList;
 
 public class GameService {
     private final AuthDAO authDAO;
@@ -39,20 +36,7 @@ public class GameService {
             throw new UserNotFoundException("Error: unauthorized");
         }
 
-        ArrayList<GameListEntry> allGames = new ArrayList<>();
-
-        for (GameData fullData : gameDAO.listGames()) {
-            GameListEntry entry = new GameListEntry(
-                    fullData.gameID(),
-                    fullData.whiteUsername(),
-                    fullData.blackUsername(),
-                    fullData.gameName()
-            );
-
-            allGames.add(entry);
-        }
-
-        return new ListGamesResult(allGames);
+        return new ListGamesResult(gameDAO.listGames());
     }
 
     public void joinGame(String authToken, JoinGameRequest request) throws DataAccessException, UserNotFoundException, BadRequestException, AlreadyTakenException {

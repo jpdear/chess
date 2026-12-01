@@ -1,7 +1,7 @@
 package client;
 
 import chess.ChessGame;
-import result.GameListEntry;
+import model.GameSummary;
 import ui.BoardRenderer;
 import ui.EscapeSequences;
 
@@ -203,10 +203,10 @@ public class ClientMain {
         gamesList.clear();
         System.out.println("All Games:");
 
-        GameListEntry[] games = (GameListEntry[]) result.get("games");
+        GameSummary[] games = (GameSummary[]) result.get("games");
 
         for (int i = 0; i < games.length; i++) {
-            GameListEntry game = games[i];
+            GameSummary game = games[i];
 
             gamesList.add(game.gameID());
 
