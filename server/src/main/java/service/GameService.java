@@ -1,6 +1,5 @@
 package service;
 
-import chess.ChessGame;
 import dataaccess.*;
 import model.AuthData;
 import model.GameData;
@@ -64,30 +63,12 @@ public class GameService {
             throw new UserNotFoundException("Error: unauthorized");
         }
 
-        int gameID = request.gameID();
-        GameData game = gameDAO.getGame(gameID);
-
-        if (game == null) {
+        if (gameDAO.getGame(request.gameID()) == null) {
             throw new BadRequestException("Error: bad request");
         }
 
-        String username = auth.username();
-        GameData updatedGame;
-
-        if (request.playerColor() == ChessGame.TeamColor.WHITE) {
-            if (game.whiteUsername() != null) {
-                throw new AlreadyTakenException("Error: already taken");
-            }
-
-            updatedGame = new GameData(gameID, username, game.blackUsername(), game.gameName(), game.game());
-        } else {
-            if (game.blackUsername() != null) {
-                throw new AlreadyTakenException("Error: already taken");
-            }
-
-            updatedGame = new GameData(gameID, game.whiteUsername(), username, game.gameName(), game.game());
+        if (!gameDAO.claimSeat(request.gameID(), request.playerColor(), auth.username())) {
+            throw new AlreadyTakenException("Error: already taken");
         }
-
-        gameDAO.updateGame(updatedGame);
     }
 }
