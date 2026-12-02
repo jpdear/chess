@@ -29,7 +29,7 @@ public class JoinGameHandler implements ServerHandler {
             throw new BadRequestException("Error: bad request", ex);
         }
 
-        if (request == null || request.gameID() == null || request.playerColor() == null) {
+        if (request == null) {
             throw new BadRequestException("Error: bad request");
         }
 

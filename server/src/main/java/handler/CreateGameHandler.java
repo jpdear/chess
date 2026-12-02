@@ -30,7 +30,7 @@ public class CreateGameHandler implements ServerHandler {
             throw new BadRequestException("Error: bad request", ex);
         }
 
-        if (request == null || request.gameName() == null || request.gameName().isBlank()) {
+        if (request == null) {
             throw new BadRequestException("Error: bad request");
         }
 

@@ -30,14 +30,6 @@ public class LoginHandler implements ServerHandler {
             throw new BadRequestException("Error: bad request");
         }
 
-        if (request.username() == null || request.password() == null) {
-            throw new BadRequestException("Error: bad request");
-        }
-
-        if (request.username().isBlank() || request.password().isBlank()) {
-            throw new BadRequestException("Error: bad request");
-        }
-
         LoginResult result = userService.login(request);
 
         return gson.toJson(result);

@@ -32,14 +32,6 @@ public class RegisterHandler implements ServerHandler {
             throw new BadRequestException("Error: bad request");
         }
 
-        if (request.username() == null || request.password() == null || request.email() == null) {
-            throw new BadRequestException("Error: bad request");
-        }
-
-        if (request.username().isBlank() || request.password().isBlank() || request.email().isBlank()) {
-            throw new BadRequestException("Error: bad request");
-        }
-
         RegisterResult result = userService.register(request);
 
         return gson.toJson(result);
