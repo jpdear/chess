@@ -1,7 +1,6 @@
 package service;
 
 import chess.ChessGame;
-import dataaccess.memory.MemoryAuthDAO;
 import dataaccess.memory.MemoryGameDAO;
 import model.GameData;
 import request.CreateGameRequest;
@@ -16,22 +15,16 @@ import static org.junit.jupiter.api.Assertions.*;
 public class GameServiceTests {
     private MemoryGameDAO gameDAO;
     private GameService gameService;
-    private String aliceToken;
-    private String bobToken;
 
     @BeforeEach
     public void setup() {
-        MemoryAuthDAO authDAO = new MemoryAuthDAO();
         gameDAO = new MemoryGameDAO();
-        gameService = new GameService(authDAO, gameDAO);
-
-        aliceToken = authDAO.createAuth("alice").authToken();
-        bobToken = authDAO.createAuth("bob").authToken();
+        gameService = new GameService(gameDAO);
     }
 
     @Test
     public void createGameSuccess() throws Exception {
-        CreateGameResult result = gameService.createGame(aliceToken, new CreateGameRequest("myGame"));
+        CreateGameResult result = gameService.createGame(new CreateGameRequest("myGame"));
 
         GameData stored = gameDAO.getGame(result.gameID());
 
@@ -43,21 +36,23 @@ public class GameServiceTests {
     }
 
     @Test
-    public void createGameBadToken() throws Exception {
-        assertThrows(UnauthorizedException.class, () ->
-                gameService.createGame("not-a-real-token", new CreateGameRequest("myGame")));
+    public void createGameMissingName() throws Exception {
+        assertThrows(BadRequestException.class, () ->
+                gameService.createGame(new CreateGameRequest(null)));
+        assertThrows(BadRequestException.class, () ->
+                gameService.createGame(new CreateGameRequest("  ")));
 
         assertTrue(gameDAO.listGames().isEmpty());
     }
 
     @Test
     public void listGamesSuccess() throws Exception {
-        int firstID = gameService.createGame(aliceToken, new CreateGameRequest("first")).gameID();
-        int secondID = gameService.createGame(aliceToken, new CreateGameRequest("second")).gameID();
+        int firstID = gameService.createGame(new CreateGameRequest("first")).gameID();
+        int secondID = gameService.createGame(new CreateGameRequest("second")).gameID();
 
-        gameService.joinGame(aliceToken, new JoinGameRequest(ChessGame.TeamColor.WHITE, firstID));
+        gameService.joinGame("alice", new JoinGameRequest(ChessGame.TeamColor.WHITE, firstID));
 
-        ListGamesResult result = gameService.listGames(bobToken);
+        ListGamesResult result = gameService.listGames();
 
         assertEquals(2, result.games().size());
 
@@ -75,16 +70,10 @@ public class GameServiceTests {
     }
 
     @Test
-    public void listGamesBadToken() {
-        assertThrows(UnauthorizedException.class, () ->
-                gameService.listGames("not-a-real-token"));
-    }
-
-    @Test
     public void joinGameAsWhiteSuccess() throws Exception {
-        int gameID = gameService.createGame(aliceToken, new CreateGameRequest("myGame")).gameID();
+        int gameID = gameService.createGame(new CreateGameRequest("myGame")).gameID();
 
-        gameService.joinGame(aliceToken, new JoinGameRequest(ChessGame.TeamColor.WHITE, gameID));
+        gameService.joinGame("alice", new JoinGameRequest(ChessGame.TeamColor.WHITE, gameID));
 
         GameData stored = gameDAO.getGame(gameID);
 
@@ -95,9 +84,9 @@ public class GameServiceTests {
 
     @Test
     public void joinGameAsBlackSuccess() throws Exception {
-        int gameID = gameService.createGame(aliceToken, new CreateGameRequest("myGame")).gameID();
+        int gameID = gameService.createGame(new CreateGameRequest("myGame")).gameID();
 
-        gameService.joinGame(aliceToken, new JoinGameRequest(ChessGame.TeamColor.BLACK, gameID));
+        gameService.joinGame("alice", new JoinGameRequest(ChessGame.TeamColor.BLACK, gameID));
 
         GameData stored = gameDAO.getGame(gameID);
 
@@ -108,42 +97,44 @@ public class GameServiceTests {
 
     @Test
     public void joinGameWhiteTaken() throws Exception {
-        int gameID = gameService.createGame(aliceToken, new CreateGameRequest("myGame")).gameID();
+        int gameID = gameService.createGame(new CreateGameRequest("myGame")).gameID();
 
-        gameService.joinGame(bobToken, new JoinGameRequest(ChessGame.TeamColor.WHITE, gameID));
+        gameService.joinGame("bob", new JoinGameRequest(ChessGame.TeamColor.WHITE, gameID));
 
         assertThrows(AlreadyTakenException.class, () ->
-                gameService.joinGame(aliceToken, new JoinGameRequest(ChessGame.TeamColor.WHITE, gameID)));
+                gameService.joinGame("alice", new JoinGameRequest(ChessGame.TeamColor.WHITE, gameID)));
 
         assertEquals("bob", gameDAO.getGame(gameID).whiteUsername());
     }
 
     @Test
     public void joinGameBlackTaken() throws Exception {
-        int gameID = gameService.createGame(aliceToken, new CreateGameRequest("myGame")).gameID();
+        int gameID = gameService.createGame(new CreateGameRequest("myGame")).gameID();
 
-        gameService.joinGame(bobToken, new JoinGameRequest(ChessGame.TeamColor.BLACK, gameID));
+        gameService.joinGame("bob", new JoinGameRequest(ChessGame.TeamColor.BLACK, gameID));
 
         assertThrows(AlreadyTakenException.class, () ->
-                gameService.joinGame(aliceToken, new JoinGameRequest(ChessGame.TeamColor.BLACK, gameID)));
+                gameService.joinGame("alice", new JoinGameRequest(ChessGame.TeamColor.BLACK, gameID)));
 
         assertEquals("bob", gameDAO.getGame(gameID).blackUsername());
     }
 
     @Test
-    public void joinGameNonexistentGame() {
+    public void joinGameMissingField() throws Exception {
+        int gameID = gameService.createGame(new CreateGameRequest("myGame")).gameID();
+
         assertThrows(BadRequestException.class, () ->
-                gameService.joinGame(aliceToken, new JoinGameRequest(ChessGame.TeamColor.WHITE, -1)));
+                gameService.joinGame("alice", new JoinGameRequest(null, gameID)));
+        assertThrows(BadRequestException.class, () ->
+                gameService.joinGame("alice", new JoinGameRequest(ChessGame.TeamColor.WHITE, null)));
+
+        assertNull(gameDAO.getGame(gameID).whiteUsername());
     }
 
     @Test
-    public void joinGameBadToken() throws Exception {
-        int gameID = gameService.createGame(aliceToken, new CreateGameRequest("myGame")).gameID();
-
-        assertThrows(UnauthorizedException.class, () ->
-                gameService.joinGame("not-a-real-token", new JoinGameRequest(ChessGame.TeamColor.WHITE, gameID)));
-
-        assertNull(gameDAO.getGame(gameID).whiteUsername());
+    public void joinGameNonexistentGame() {
+        assertThrows(BadRequestException.class, () ->
+                gameService.joinGame("alice", new JoinGameRequest(ChessGame.TeamColor.WHITE, -1)));
     }
 
     private GameSummary findEntry(ListGamesResult result, int gameID) {

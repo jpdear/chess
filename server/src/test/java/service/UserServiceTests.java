@@ -52,6 +52,32 @@ public class UserServiceTests {
     }
 
     @Test
+    public void registerMissingField() {
+        assertThrows(BadRequestException.class, () ->
+                userService.register(new RegisterRequest("alice", null, "alice@mail.com")));
+
+        assertNull(userDAO.getUser("alice"));
+    }
+
+    @Test
+    public void registerBlankField() {
+        assertThrows(BadRequestException.class, () ->
+                userService.register(new RegisterRequest("alice", "pass123", " ")));
+
+        assertNull(userDAO.getUser("alice"));
+    }
+
+    @Test
+    public void loginMissingField() throws Exception {
+        userService.register(new RegisterRequest("alice", "pass123", "alice@mail.com"));
+
+        assertThrows(BadRequestException.class, () ->
+                userService.login(new LoginRequest("alice", null)));
+        assertThrows(BadRequestException.class, () ->
+                userService.login(new LoginRequest("", "pass123")));
+    }
+
+    @Test
     public void loginUnknownUser() {
         assertThrows(UnauthorizedException.class, () ->
                 userService.login(new LoginRequest("nobody", "pass123")));
@@ -78,5 +104,34 @@ public class UserServiceTests {
     public void logoutBadToken() {
         assertThrows(UnauthorizedException.class, () ->
                 userService.logout("not-a-real-token"));
+    }
+
+    @Test
+    public void authenticateSuccess() throws Exception {
+        RegisterResult registered = userService.register(new RegisterRequest("alice", "pass123", "alice@mail.com"));
+
+        assertEquals("alice", userService.authenticate(registered.authToken()));
+    }
+
+    @Test
+    public void authenticateBadToken() {
+        assertThrows(UnauthorizedException.class, () ->
+                userService.authenticate("not-a-real-token"));
+    }
+
+    @Test
+    public void authenticateMissingToken() {
+        assertThrows(UnauthorizedException.class, () -> userService.authenticate(null));
+        assertThrows(UnauthorizedException.class, () -> userService.authenticate(" "));
+    }
+
+    @Test
+    public void authenticateAfterLogout() throws Exception {
+        RegisterResult registered = userService.register(new RegisterRequest("alice", "pass123", "alice@mail.com"));
+
+        userService.logout(registered.authToken());
+
+        assertThrows(UnauthorizedException.class, () ->
+                userService.authenticate(registered.authToken()));
     }
 }
