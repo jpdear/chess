@@ -54,12 +54,21 @@ public class UserService {
     }
 
     public void logout(String authToken) throws DataAccessException, UnauthorizedException {
+        authenticate(authToken);
+        authDAO.deleteAuth(authToken);
+    }
+
+    public String authenticate(String authToken) throws DataAccessException, UnauthorizedException {
+        if (authToken == null || authToken.isBlank()) {
+            throw new UnauthorizedException("Error: unauthorized");
+        }
+
         AuthData auth = authDAO.getAuth(authToken);
 
         if (auth == null) {
             throw new UnauthorizedException("Error: unauthorized");
         }
 
-        authDAO.deleteAuth(authToken);
+        return auth.username();
     }
 }
