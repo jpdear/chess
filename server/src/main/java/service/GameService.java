@@ -15,7 +15,9 @@ public class GameService {
         this.gameDAO = gameDAO;
     }
 
-    public CreateGameResult createGame(CreateGameRequest request) throws DataAccessException {
+    public CreateGameResult createGame(CreateGameRequest request) throws DataAccessException, BadRequestException {
+        Validation.requirePresent(request.gameName());
+
         GameData game = gameDAO.createGame(request.gameName());
 
         return new CreateGameResult(game.gameID());
@@ -26,6 +28,8 @@ public class GameService {
     }
 
     public void joinGame(String username, JoinGameRequest request) throws DataAccessException, BadRequestException, AlreadyTakenException {
+        Validation.requirePresent(request.gameID(), request.playerColor());
+
         if (gameDAO.getGame(request.gameID()) == null) {
             throw new BadRequestException("Error: bad request");
         }

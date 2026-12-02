@@ -21,7 +21,9 @@ public class UserService {
         this.authDAO = authDAO;
     }
 
-    public RegisterResult register(RegisterRequest request) throws AlreadyTakenException, DataAccessException {
+    public RegisterResult register(RegisterRequest request) throws AlreadyTakenException, DataAccessException, BadRequestException {
+        Validation.requirePresent(request.username(), request.password(), request.email());
+
         String username = request.username();
         String hash = BCrypt.hashpw(request.password(), BCrypt.gensalt());
 
@@ -36,7 +38,9 @@ public class UserService {
         return new RegisterResult(username, newAuth.authToken());
     }
 
-    public LoginResult login(LoginRequest request) throws DataAccessException, UnauthorizedException {
+    public LoginResult login(LoginRequest request) throws DataAccessException, UnauthorizedException, BadRequestException {
+        Validation.requirePresent(request.username(), request.password());
+
         String username = request.username();
         UserData user = userDAO.getUser(username);
 
