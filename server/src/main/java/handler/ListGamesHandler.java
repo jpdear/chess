@@ -7,22 +7,21 @@ import service.*;
 import result.ListGamesResult;
 
 public class ListGamesHandler implements ServerHandler {
+    private final UserService userService;
     private final GameService gameService;
 
-    public ListGamesHandler(GameService gameService) {
+    public ListGamesHandler(UserService userService, GameService gameService) {
+        this.userService = userService;
         this.gameService = gameService;
     }
 
     @Override
     public String handle(Context ctx) throws BadRequestException, AlreadyTakenException, DataAccessException, UnauthorizedException {
         Gson gson = new Gson();
-        String authToken = ctx.header("authorization");
 
-        if (authToken == null || authToken.isBlank()) {
-            throw new UnauthorizedException("Error: unauthorized");
-        }
+        userService.authenticate(ctx.header("authorization"));
 
-        ListGamesResult result = gameService.listGames(authToken);
+        ListGamesResult result = gameService.listGames();
 
         return gson.toJson(result);
     }

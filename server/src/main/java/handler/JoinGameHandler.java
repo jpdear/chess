@@ -4,29 +4,24 @@ import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 import dataaccess.DataAccessException;
 import io.javalin.http.Context;
-import service.UnauthorizedException;
-import service.BadRequestException;
-import service.AlreadyTakenException;
-import service.GameService;
+import service.*;
 import request.JoinGameRequest;
 
 public class JoinGameHandler implements ServerHandler {
+    private final UserService userService;
     private final GameService gameService;
 
-    public JoinGameHandler(GameService gameService) {
+    public JoinGameHandler(UserService userService, GameService gameService) {
+        this.userService = userService;
         this.gameService = gameService;
     }
 
     @Override
     public String handle(Context ctx) throws BadRequestException, AlreadyTakenException, DataAccessException, UnauthorizedException {
         Gson gson = new Gson();
-        String authToken = ctx.header("authorization");
-
-        if (authToken == null || authToken.isBlank()) {
-            throw new UnauthorizedException("Error: unauthorized");
-        }
-
         JoinGameRequest request;
+
+        String username = userService.authenticate(ctx.header("authorization"));
 
         try {
             request = gson.fromJson(ctx.body(), JoinGameRequest.class);
@@ -38,7 +33,7 @@ public class JoinGameHandler implements ServerHandler {
             throw new BadRequestException("Error: bad request");
         }
 
-        gameService.joinGame(authToken, request);
+        gameService.joinGame(username, request);
 
         return "";
     }

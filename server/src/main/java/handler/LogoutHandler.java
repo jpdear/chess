@@ -13,13 +13,7 @@ public class LogoutHandler implements ServerHandler {
 
     @Override
     public String handle(Context ctx) throws BadRequestException, DataAccessException, UnauthorizedException {
-        String authToken = ctx.header("authorization");
-
-        if (authToken == null || authToken.isBlank()) {
-            throw new UnauthorizedException("Error: unauthorized");
-        }
-
-        userService.logout(authToken);
+        userService.logout(ctx.header("authorization"));
 
         return "";
     }
