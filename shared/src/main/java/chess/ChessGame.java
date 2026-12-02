@@ -88,9 +88,7 @@ public class ChessGame {
             board.clearPosition(startPosition);
             board.addPiece(end, piece);
 
-            ChessPosition kingPos = board.getKingPosition(piece.getTeamColor());
-
-            if (kingPos == null || isSafeKingPosition(kingPos)) {
+            if (!isInCheck(piece.getTeamColor())) {
                 validMoves.add(move);
             }
 
@@ -150,28 +148,7 @@ public class ChessGame {
             throw new InvalidMoveException();
         }
 
-        boolean isWhiteTurn = currentTeam == TeamColor.WHITE;
-        currentTeam = isWhiteTurn ? TeamColor.BLACK : TeamColor.WHITE;
-    }
-
-    private boolean isSafeKingPosition(ChessPosition position) {
-        board.updateValidMoves();
-        TeamColor kingColor = board.getPiece(position).getTeamColor();
-        Map<ChessPosition, Collection<ChessMove>> allValidMoves = board.getAllValidMoves();
-
-        for (Map.Entry<ChessPosition, Collection<ChessMove>> entry : allValidMoves.entrySet()) {
-            if (board.getPiece(entry.getKey()).getTeamColor() == kingColor) {
-                continue;
-            }
-
-            for (ChessMove move : entry.getValue()) {
-                if (move.getEndPosition().equals(position)) {
-                    return false;
-                }
-            }
-        }
-
-        return true;
+        currentTeam = opponent(currentTeam);
     }
 
     /**
@@ -183,25 +160,17 @@ public class ChessGame {
     public boolean isInCheck(TeamColor teamColor) {
         ChessPosition kingPos = board.getKingPosition(teamColor);
 
-        if (kingPos == null) {
-            return false;
-        }
+        return kingPos != null && board.isAttacked(kingPos, opponent(teamColor));
+    }
 
-        return !isSafeKingPosition(kingPos);
+    private static TeamColor opponent(TeamColor team) {
+        return team == TeamColor.WHITE ? TeamColor.BLACK : TeamColor.WHITE;
     }
 
     private boolean hasAnyValidMove(TeamColor team) {
-        int size = ChessBoard.getBoardSize();
-        int min = ChessBoard.getMinIndex();
-
-        for (int row = min; row <= size; row++) {
-            for (int col = min; col <= size; col++) {
-                ChessPosition pos = new ChessPosition(row, col);
-                ChessPiece piece = board.getPiece(pos);
-
-                if (piece != null && piece.getTeamColor() == team && !validMoves(pos).isEmpty()) {
-                    return true;
-                }
+        for (ChessPosition pos : board.positionsOf(team)) {
+            if (!validMoves(pos).isEmpty()) {
+                return true;
             }
         }
 
