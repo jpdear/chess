@@ -4,8 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 import dataaccess.DataAccessException;
 import io.javalin.http.Context;
-import io.javalin.http.Context;
-import service.UserNotFoundException;
+import service.UnauthorizedException;
 import service.BadRequestException;
 import service.AlreadyTakenException;
 import service.GameService;
@@ -19,12 +18,12 @@ public class JoinGameHandler implements ServerHandler {
     }
 
     @Override
-    public String handle(Context ctx) throws BadRequestException, AlreadyTakenException, DataAccessException, UserNotFoundException {
+    public String handle(Context ctx) throws BadRequestException, AlreadyTakenException, DataAccessException, UnauthorizedException {
         Gson gson = new Gson();
         String authToken = ctx.header("authorization");
 
         if (authToken == null || authToken.isBlank()) {
-            throw new UserNotFoundException("Error: unauthorized");
+            throw new UnauthorizedException("Error: unauthorized");
         }
 
         JoinGameRequest request;

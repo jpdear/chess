@@ -12,11 +12,11 @@ public class LogoutHandler implements ServerHandler {
     }
 
     @Override
-    public String handle(Context ctx) throws BadRequestException, DataAccessException, UserNotFoundException {
+    public String handle(Context ctx) throws BadRequestException, DataAccessException, UnauthorizedException {
         String authToken = ctx.header("authorization");
 
         if (authToken == null || authToken.isBlank()) {
-            throw new UserNotFoundException("Error: unauthorized");
+            throw new UnauthorizedException("Error: unauthorized");
         }
 
         userService.logout(authToken);

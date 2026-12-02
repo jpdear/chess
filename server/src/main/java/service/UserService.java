@@ -36,16 +36,16 @@ public class UserService {
         return new RegisterResult(username, newAuth.authToken());
     }
 
-    public LoginResult login(LoginRequest request) throws DataAccessException, UserNotFoundException {
+    public LoginResult login(LoginRequest request) throws DataAccessException, UnauthorizedException {
         String username = request.username();
         UserData user = userDAO.getUser(username);
 
         if (user == null) {
-            throw new UserNotFoundException("Error: unauthorized");
+            throw new UnauthorizedException("Error: unauthorized");
         }
 
         if (!BCrypt.checkpw(request.password(), user.password())) {
-            throw new UserNotFoundException("Error: unauthorized");
+            throw new UnauthorizedException("Error: unauthorized");
         }
 
         AuthData auth = authDAO.createAuth(username);
@@ -53,11 +53,11 @@ public class UserService {
         return new LoginResult(username, auth.authToken());
     }
 
-    public void logout(String authToken) throws DataAccessException, UserNotFoundException {
+    public void logout(String authToken) throws DataAccessException, UnauthorizedException {
         AuthData auth = authDAO.getAuth(authToken);
 
         if (auth == null) {
-            throw new UserNotFoundException("Error: unauthorized");
+            throw new UnauthorizedException("Error: unauthorized");
         }
 
         authDAO.deleteAuth(authToken);

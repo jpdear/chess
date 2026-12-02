@@ -16,7 +16,7 @@ public class LoginHandler implements ServerHandler {
     }
 
     @Override
-    public String handle(Context ctx) throws BadRequestException, DataAccessException, UserNotFoundException {
+    public String handle(Context ctx) throws BadRequestException, DataAccessException, UnauthorizedException {
         Gson gson = new Gson();
         LoginRequest request;
 

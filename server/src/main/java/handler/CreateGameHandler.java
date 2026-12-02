@@ -16,13 +16,13 @@ public class CreateGameHandler implements ServerHandler {
     }
 
     @Override
-    public String handle(Context ctx) throws BadRequestException, AlreadyTakenException, DataAccessException, UserNotFoundException {
+    public String handle(Context ctx) throws BadRequestException, AlreadyTakenException, DataAccessException, UnauthorizedException {
         Gson gson = new Gson();
         String authToken = ctx.header("authorization");
         CreateGameRequest request;
 
         if (authToken == null || authToken.isBlank()) {
-            throw new UserNotFoundException("Error: unauthorized");
+            throw new UnauthorizedException("Error: unauthorized");
         }
 
         try {

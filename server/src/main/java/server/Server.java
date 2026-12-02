@@ -8,7 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import service.AlreadyTakenException;
 import service.BadRequestException;
-import service.UserNotFoundException;
+import service.UnauthorizedException;
 import io.javalin.*;
 import io.javalin.http.Context;
 import service.AppService;
@@ -55,7 +55,7 @@ public class Server {
                 .put("/game", this::joinGame)
                 .exception(BadRequestException.class, (e, ctx) -> addMessageToContext(ctx, 400, e.getMessage()))
                 .exception(AlreadyTakenException.class, (e, ctx) -> addMessageToContext(ctx, 403, e.getMessage()))
-                .exception(UserNotFoundException.class, (e, ctx) -> addMessageToContext(ctx, 401, e.getMessage()))
+                .exception(UnauthorizedException.class, (e, ctx) -> addMessageToContext(ctx, 401, e.getMessage()))
                 .exception(Exception.class, (e, ctx) -> handleServerError(ctx, e));
     }
 
@@ -100,28 +100,28 @@ public class Server {
         addSuccessToContext(ctx, result);
     }
 
-    private void login(Context ctx) throws UserNotFoundException, BadRequestException, DataAccessException {
+    private void login(Context ctx) throws UnauthorizedException, BadRequestException, DataAccessException {
         String result = loginHandler.handle(ctx);
 
         addSuccessToContext(ctx, result);
     }
 
-    private void logout(Context ctx) throws UserNotFoundException, BadRequestException, DataAccessException {
+    private void logout(Context ctx) throws UnauthorizedException, BadRequestException, DataAccessException {
         logoutHandler.handle(ctx);
         addSuccessToContext(ctx, new Gson().toJson(Map.of()));
     }
 
-    private void listGames(Context ctx) throws UserNotFoundException, BadRequestException, AlreadyTakenException, DataAccessException {
+    private void listGames(Context ctx) throws UnauthorizedException, BadRequestException, AlreadyTakenException, DataAccessException {
         String result = listGamesHandler.handle(ctx);
         addSuccessToContext(ctx, result);
     }
 
-    private void createGame(Context ctx) throws UserNotFoundException, BadRequestException, AlreadyTakenException, DataAccessException {
+    private void createGame(Context ctx) throws UnauthorizedException, BadRequestException, AlreadyTakenException, DataAccessException {
         String result = createGameHandler.handle(ctx);
         addSuccessToContext(ctx, result);
     }
 
-    private void joinGame(Context ctx) throws UserNotFoundException, BadRequestException, AlreadyTakenException, DataAccessException {
+    private void joinGame(Context ctx) throws UnauthorizedException, BadRequestException, AlreadyTakenException, DataAccessException {
         joinGameHandler.handle(ctx);
         addSuccessToContext(ctx, new Gson().toJson(Map.of()));
     }

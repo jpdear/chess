@@ -14,12 +14,12 @@ public class ListGamesHandler implements ServerHandler {
     }
 
     @Override
-    public String handle(Context ctx) throws BadRequestException, AlreadyTakenException, DataAccessException, UserNotFoundException {
+    public String handle(Context ctx) throws BadRequestException, AlreadyTakenException, DataAccessException, UnauthorizedException {
         Gson gson = new Gson();
         String authToken = ctx.header("authorization");
 
         if (authToken == null || authToken.isBlank()) {
-            throw new UserNotFoundException("Error: unauthorized");
+            throw new UnauthorizedException("Error: unauthorized");
         }
 
         ListGamesResult result = gameService.listGames(authToken);

@@ -44,7 +44,7 @@ public class GameServiceTests {
 
     @Test
     public void createGameBadToken() throws Exception {
-        assertThrows(UserNotFoundException.class, () ->
+        assertThrows(UnauthorizedException.class, () ->
                 gameService.createGame("not-a-real-token", new CreateGameRequest("myGame")));
 
         assertTrue(gameDAO.listGames().isEmpty());
@@ -76,7 +76,7 @@ public class GameServiceTests {
 
     @Test
     public void listGamesBadToken() {
-        assertThrows(UserNotFoundException.class, () ->
+        assertThrows(UnauthorizedException.class, () ->
                 gameService.listGames("not-a-real-token"));
     }
 
@@ -140,7 +140,7 @@ public class GameServiceTests {
     public void joinGameBadToken() throws Exception {
         int gameID = gameService.createGame(aliceToken, new CreateGameRequest("myGame")).gameID();
 
-        assertThrows(UserNotFoundException.class, () ->
+        assertThrows(UnauthorizedException.class, () ->
                 gameService.joinGame("not-a-real-token", new JoinGameRequest(ChessGame.TeamColor.WHITE, gameID)));
 
         assertNull(gameDAO.getGame(gameID).whiteUsername());

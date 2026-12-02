@@ -17,11 +17,11 @@ public class GameService {
         this.gameDAO = gameDAO;
     }
 
-    public CreateGameResult createGame(String authToken, CreateGameRequest request) throws DataAccessException, UserNotFoundException {
+    public CreateGameResult createGame(String authToken, CreateGameRequest request) throws DataAccessException, UnauthorizedException {
         AuthData auth = authDAO.getAuth(authToken);
 
         if (auth == null) {
-            throw new UserNotFoundException("Error: unauthorized");
+            throw new UnauthorizedException("Error: unauthorized");
         }
 
         GameData game = gameDAO.createGame(request.gameName());
@@ -29,21 +29,21 @@ public class GameService {
         return new CreateGameResult(game.gameID());
     }
 
-    public ListGamesResult listGames(String authToken) throws DataAccessException, UserNotFoundException {
+    public ListGamesResult listGames(String authToken) throws DataAccessException, UnauthorizedException {
         AuthData auth = authDAO.getAuth(authToken);
 
         if (auth == null) {
-            throw new UserNotFoundException("Error: unauthorized");
+            throw new UnauthorizedException("Error: unauthorized");
         }
 
         return new ListGamesResult(gameDAO.listGames());
     }
 
-    public void joinGame(String authToken, JoinGameRequest request) throws DataAccessException, UserNotFoundException, BadRequestException, AlreadyTakenException {
+    public void joinGame(String authToken, JoinGameRequest request) throws DataAccessException, UnauthorizedException, BadRequestException, AlreadyTakenException {
         AuthData auth = authDAO.getAuth(authToken);
 
         if (auth == null) {
-            throw new UserNotFoundException("Error: unauthorized");
+            throw new UnauthorizedException("Error: unauthorized");
         }
 
         if (gameDAO.getGame(request.gameID()) == null) {

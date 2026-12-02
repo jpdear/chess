@@ -53,7 +53,7 @@ public class UserServiceTests {
 
     @Test
     public void loginUnknownUser() {
-        assertThrows(UserNotFoundException.class, () ->
+        assertThrows(UnauthorizedException.class, () ->
                 userService.login(new LoginRequest("nobody", "pass123")));
     }
 
@@ -61,7 +61,7 @@ public class UserServiceTests {
     public void loginWrongPassword() throws Exception {
         userService.register(new RegisterRequest("alice", "pass123", "alice@mail.com"));
 
-        assertThrows(UserNotFoundException.class, () ->
+        assertThrows(UnauthorizedException.class, () ->
                 userService.login(new LoginRequest("alice", "wrongpass")));
     }
 
@@ -76,7 +76,7 @@ public class UserServiceTests {
 
     @Test
     public void logoutBadToken() {
-        assertThrows(UserNotFoundException.class, () ->
+        assertThrows(UnauthorizedException.class, () ->
                 userService.logout("not-a-real-token"));
     }
 }
