@@ -28,15 +28,15 @@ public class Server {
 
     private final UserService userService = new UserService(userDAO, authDAO);
     private final AppService appService = new AppService(userDAO, authDAO, gameDAO);
-    private final GameService gameService = new GameService(authDAO, gameDAO);
+    private final GameService gameService = new GameService(gameDAO);
 
     private final ClearHandler clearHandler = new ClearHandler(appService);
     private final RegisterHandler registerHandler = new RegisterHandler(userService);
     private final LoginHandler loginHandler = new LoginHandler(userService);
     private final LogoutHandler logoutHandler = new LogoutHandler(userService);
-    private final ListGamesHandler listGamesHandler = new ListGamesHandler(gameService);
-    private final CreateGameHandler createGameHandler = new CreateGameHandler(gameService);
-    private final JoinGameHandler joinGameHandler = new JoinGameHandler(gameService);
+    private final ListGamesHandler listGamesHandler = new ListGamesHandler(userService, gameService);
+    private final CreateGameHandler createGameHandler = new CreateGameHandler(userService, gameService);
+    private final JoinGameHandler joinGameHandler = new JoinGameHandler(userService, gameService);
 
     public Server() {
         try {
