@@ -110,20 +110,6 @@ public class ChessBoard {
         return board[row-1][col-1];
     }
 
-    public void setBoard(ChessPiece[][] newBoard) {
-        if (newBoard.length != board.length) {
-            return;
-        }
-
-        for (int i = 0; i < newBoard.length; i++) {
-            if (newBoard[i].length != board[i].length) {
-                return;
-            }
-        }
-
-        board = newBoard;
-    }
-
     public ChessPiece[][] getBoard() {
         ChessPiece[][] copy = new ChessPiece[BOARD_SIZE][BOARD_SIZE];
 
@@ -132,6 +118,25 @@ public class ChessBoard {
         }
 
         return copy;
+    }
+
+    public ChessBoard copy() {
+        ChessBoard copy = new ChessBoard();
+        copy.board = getBoard();
+
+        return copy;
+    }
+
+    public void movePiece(ChessMove move) {
+        ChessPiece piece = getPiece(move.getStartPosition());
+        ChessPiece.PieceType promotion = move.getPromotionPiece();
+
+        if (promotion != null) {
+            piece = new ChessPiece(piece.getTeamColor(), promotion);
+        }
+
+        clearPosition(move.getStartPosition());
+        addPiece(move.getEndPosition(), piece);
     }
 
     /**
@@ -177,7 +182,13 @@ public class ChessBoard {
         return null;
     }
 
-    public boolean isAttacked(ChessPosition position, ChessGame.TeamColor attacker) {
+    public boolean isKingAttacked(ChessGame.TeamColor team) {
+        ChessPosition kingPos = getKingPosition(team);
+
+        return kingPos != null && isAttacked(kingPos, team.opponent());
+    }
+
+    private boolean isAttacked(ChessPosition position, ChessGame.TeamColor attacker) {
         for (ChessPosition from : positionsOf(attacker)) {
             for (ChessMove move : getPiece(from).pieceMoves(this, from)) {
                 if (move.getEndPosition().equals(position)) {
