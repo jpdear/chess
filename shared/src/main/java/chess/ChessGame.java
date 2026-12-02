@@ -61,106 +61,57 @@ public class ChessGame {
      */
     public enum TeamColor {
         WHITE,
-        BLACK
+        BLACK;
+
+        public TeamColor opponent() {
+            return this == WHITE ? BLACK : WHITE;
+        }
     }
 
-    /**
-     * Gets all valid moves for a piece at the given location
-     *
-     * @param startPosition the piece to get valid moves for
-     * @return Set of valid moves for requested piece, or null if no piece at
-     * startPosition
-     */
     public Collection<ChessMove> validMoves(ChessPosition startPosition) {
-        Collection<ChessMove> validMoves = new ArrayList<>();
         ChessPiece piece = board.getPiece(startPosition);
 
         if (piece == null) {
             return null;
         }
 
-        Collection<ChessMove> pieceMoves = piece.pieceMoves(board, startPosition);
+        Collection<ChessMove> validMoves = new ArrayList<>();
 
-        for (ChessMove move : pieceMoves) {
-            ChessPosition end = move.getEndPosition();
-            ChessPiece captured = board.getPiece(end);
+        for (ChessMove move : piece.pieceMoves(board, startPosition)) {
+            ChessBoard after = board.copy();
 
-            board.clearPosition(startPosition);
-            board.addPiece(end, piece);
+            after.movePiece(move);
 
-            if (!isInCheck(piece.getTeamColor())) {
+            if (!after.isKingAttacked(piece.getTeamColor())) {
                 validMoves.add(move);
             }
-
-            board.addPiece(startPosition, piece);
-            board.addPiece(end, captured);
         }
 
         return validMoves;
     }
 
-    /**
-     * Makes a move in the chess game
-     *
-     * @param move chess move to perform
-     * @throws InvalidMoveException if move is invalid
-     */
     public void makeMove(ChessMove move) throws InvalidMoveException {
-        ChessPosition startPos = move.getStartPosition();
-        ChessPiece piece = board.getPiece(startPos);
+        ChessPiece piece = board.getPiece(move.getStartPosition());
 
         if (piece == null) {
-            throw new InvalidMoveException();
+            throw new InvalidMoveException("There is no piece at that position.");
         }
 
         if (piece.getTeamColor() != currentTeam) {
-            throw new InvalidMoveException();
+            throw new InvalidMoveException("It's not that piece's turn.");
         }
 
-        Collection<ChessMove> validMoves = piece.pieceMoves(board, startPos);
-        boolean found = false;
-
-        for (ChessMove checkMove : validMoves) {
-            if (checkMove.equals(move)) {
-                found = true;
-                break;
-            }
+        if (!validMoves(move.getStartPosition()).contains(move)) {
+            throw new InvalidMoveException("That move isn't allowed.");
         }
 
-        if (!found) {
-            throw new InvalidMoveException();
-        }
+        board.movePiece(move);
 
-        ChessPiece[][] prevState = board.getBoard();
-
-        board.clearPosition(startPos);
-
-        ChessPiece.PieceType promotionPiece = move.getPromotionPiece();
-
-        if (promotionPiece != null) {
-            piece = new ChessPiece(currentTeam, promotionPiece);
-        }
-
-        board.addPiece(move.getEndPosition(), piece);
-
-        if (isInCheck(currentTeam)) {
-            board.setBoard(prevState);
-            throw new InvalidMoveException();
-        }
-
-        currentTeam = opponent(currentTeam);
+        currentTeam = currentTeam.opponent();
     }
 
-    /**
-     * Determines if the given team is in check
-     *
-     * @param teamColor which team to check for check
-     * @return True if the specified team is in check
-     */
     public boolean isInCheck(TeamColor teamColor) {
-        ChessPosition kingPos = board.getKingPosition(teamColor);
-
-        return kingPos != null && board.isAttacked(kingPos, opponent(teamColor));
+        return board.isKingAttacked(teamColor);
     }
 
     private static TeamColor opponent(TeamColor team) {
