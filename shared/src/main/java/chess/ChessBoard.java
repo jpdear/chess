@@ -12,7 +12,6 @@ public class ChessBoard {
     private static final int BOARD_SIZE = 8;
     private static final int MIN_INDEX = 1;
     private ChessPiece[][] board = new ChessPiece[BOARD_SIZE][BOARD_SIZE];
-    private transient Map<ChessPosition, Collection<ChessMove>> currentValidMoves = new HashMap<>();
     private static final Map<List<Integer>, ChessPiece> STANDARD_LAYOUT = Map.ofEntries(
         Map.entry(List.of(8, 1), new ChessPiece(ChessGame.TeamColor.BLACK, ChessPiece.PieceType.ROOK)),
         Map.entry(List.of(8, 2), new ChessPiece(ChessGame.TeamColor.BLACK, ChessPiece.PieceType.KNIGHT)),
@@ -47,10 +46,6 @@ public class ChessBoard {
         Map.entry(List.of(1, 7), new ChessPiece(ChessGame.TeamColor.WHITE, ChessPiece.PieceType.KNIGHT)),
         Map.entry(List.of(1, 8), new ChessPiece(ChessGame.TeamColor.WHITE, ChessPiece.PieceType.ROOK))
     );
-
-    public ChessBoard() {
-        updateValidMoves();
-    }
 
     @Override
     public boolean equals(Object o) {
@@ -127,8 +122,6 @@ public class ChessBoard {
         }
 
         board = newBoard;
-
-        updateValidMoves();
     }
 
     public ChessPiece[][] getBoard() {
@@ -157,51 +150,42 @@ public class ChessBoard {
         }
     }
 
-    public void updateValidMoves() {
-        currentValidMoves.clear();
+    public List<ChessPosition> positionsOf(ChessGame.TeamColor team) {
+        List<ChessPosition> positions = new ArrayList<>();
 
-        int row = 1;
-        int col = 1;
+        for (int row = MIN_INDEX; row <= BOARD_SIZE; row++) {
+            for (int col = MIN_INDEX; col <= BOARD_SIZE; col++) {
+                ChessPosition position = new ChessPosition(row, col);
+                ChessPiece piece = getPiece(position);
 
-        for (ChessPiece [] chessPieces : board) {
-            for (ChessPiece piece : chessPieces) {
-                if (piece != null && ChessPosition.isValidPosition(row, col)) {
-                    ChessPosition checkPos = new ChessPosition(row, col);
-                    currentValidMoves.put(checkPos, piece.pieceMoves(this, checkPos));
+                if (piece != null && piece.getTeamColor() == team) {
+                    positions.add(position);
                 }
-                col++;
             }
-            col = 1;
-            row++;
         }
-    }
 
-    public Map<ChessPosition, Collection<ChessMove>> getAllValidMoves() {
-        return currentValidMoves;
+        return positions;
     }
 
     public ChessPosition getKingPosition(ChessGame.TeamColor color) {
-        int row = 1;
-        int col = 1;
-
-        for (ChessPiece[] pieces : board) {
-            for (ChessPiece piece : pieces) {
-                if (piece == null) {
-                    col++;
-                    continue;
-                }
-
-                if (piece.getTeamColor() == color && piece.getPieceType() == ChessPiece.PieceType.KING) {
-                    return new ChessPosition(row, col);
-                }
-
-                col++;
+        for (ChessPosition position : positionsOf(color)) {
+            if (getPiece(position).getPieceType() == ChessPiece.PieceType.KING) {
+                return position;
             }
-
-            col = 1;
-            row++;
         }
 
         return null;
+    }
+
+    public boolean isAttacked(ChessPosition position, ChessGame.TeamColor attacker) {
+        for (ChessPosition from : positionsOf(attacker)) {
+            for (ChessMove move : getPiece(from).pieceMoves(this, from)) {
+                if (move.getEndPosition().equals(position)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }
