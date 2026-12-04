@@ -23,7 +23,14 @@ public class CommandHandlerTests {
         facade = new ServerFacade(serverUrl);
         facade.clear();
         preLogin = new PreLoginCommands(facade);
-        postLogin = new PostLoginCommands(facade);
+        postLogin = new PostLoginCommands(facade, message -> {});
+    }
+
+    @AfterEach
+    public void leaveGame() throws ServerException {
+        if (facade.isInGame()) {
+            facade.leave();
+        }
     }
 
     @AfterAll
@@ -90,7 +97,7 @@ public class CommandHandlerTests {
 
         String output = postLogin.eval("join", List.of("1", "white"));
 
-        Assertions.assertTrue(output.startsWith("Success!"));
+        Assertions.assertTrue(facade.isInGame());
         Assertions.assertEquals("username", facade.listGames().getFirst().whiteUsername());
     }
 
