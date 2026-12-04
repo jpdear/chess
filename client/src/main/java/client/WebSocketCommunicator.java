@@ -17,7 +17,7 @@ public class WebSocketCommunicator extends Endpoint {
 
     private final ServerMessageObserver observer;
     private final Session session;
-    private boolean closing;
+    private volatile boolean closing;
 
     public WebSocketCommunicator(String serverUrl, ServerMessageObserver observer) throws ServerException {
         String url = serverUrl.replace("http", "ws") + "/ws";
