@@ -12,4 +12,24 @@ public record GameData(
     public GameData(int gameID, String gameName, ChessGame game) {
         this(gameID, null, null, gameName, game);
     }
+
+    public ChessGame.TeamColor colorForUsername(String username) {
+        if (username.equals(whiteUsername)) {
+            return ChessGame.TeamColor.WHITE;
+        } else if (username.equals(blackUsername)) {
+            return ChessGame.TeamColor.BLACK;
+        }
+
+        return null;
+    }
+
+    public String usernameForColor(ChessGame.TeamColor color) {
+        if (color == ChessGame.TeamColor.WHITE) {
+            return whiteUsername;
+        } else if (color == ChessGame.TeamColor.BLACK) {
+            return blackUsername;
+        }
+
+        return null;
+    }
 }
