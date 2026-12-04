@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import dataaccess.*;
 import dataaccess.sql.*;
 import handler.Handlers;
+import handler.WebSocketHandler;
 import io.javalin.*;
 import io.javalin.http.Context;
 import org.slf4j.Logger;
@@ -21,10 +22,19 @@ public class Server {
     private final AuthDAO authDAO = new SQLAuthDAO();
     private final GameDAO gameDAO = new SQLGameDAO();
 
+    private final UserService userService = new UserService(userDAO, authDAO);
+    private final GameService gameService = new GameService(gameDAO);
+    private final AppService appService = new AppService(userDAO, authDAO, gameDAO);
+
     private final Handlers handlers = new Handlers(
-            new UserService(userDAO, authDAO),
-            new GameService(gameDAO),
-            new AppService(userDAO, authDAO, gameDAO));
+            userService,
+            gameService,
+            appService
+    );
+    private final WebSocketHandler webSocketHandler = new WebSocketHandler(
+            userService,
+            gameService
+    );
 
     public Server() {
         try {
@@ -41,6 +51,11 @@ public class Server {
                 .get("/game", handlers::listGames)
                 .post("/game", handlers::createGame)
                 .put("/game", handlers::joinGame)
+                .ws("/ws", ws -> {
+                    ws.onConnect(webSocketHandler);
+                    ws.onMessage(webSocketHandler);
+                    ws.onClose(webSocketHandler);
+                })
                 .exception(BadRequestException.class, (e, ctx) -> addMessageToContext(ctx, 400, e.getMessage()))
                 .exception(AlreadyTakenException.class, (e, ctx) -> addMessageToContext(ctx, 403, e.getMessage()))
                 .exception(UnauthorizedException.class, (e, ctx) -> addMessageToContext(ctx, 401, e.getMessage()))
