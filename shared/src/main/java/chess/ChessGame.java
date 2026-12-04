@@ -2,7 +2,6 @@ package chess;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -14,6 +13,7 @@ import java.util.Objects;
 public class ChessGame {
     private ChessBoard board;
     private TeamColor currentTeam;
+    private boolean gameOver;
 
     public ChessGame() {
         currentTeam = TeamColor.WHITE;
@@ -27,12 +27,12 @@ public class ChessGame {
             return false;
         }
         ChessGame chessGame = (ChessGame) o;
-        return Objects.equals(board, chessGame.board) && currentTeam == chessGame.currentTeam;
+        return gameOver == chessGame.gameOver && Objects.equals(board, chessGame.board) && currentTeam == chessGame.currentTeam;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(board, currentTeam);
+        return Objects.hash(board, currentTeam, gameOver);
     }
 
     @Override
@@ -54,6 +54,14 @@ public class ChessGame {
      */
     public void setTeamTurn(TeamColor team) {
         currentTeam = team;
+    }
+
+    public boolean isGameOver() {
+        return gameOver;
+    }
+
+    public void setGameOver(boolean gameOver) {
+        this.gameOver = gameOver;
     }
 
     /**
