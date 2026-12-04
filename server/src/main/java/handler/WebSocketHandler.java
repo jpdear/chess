@@ -131,5 +131,13 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         ), session);
     }
 
-    private void resign(Session session, UserGameCommand command) {}
+    private void resign(Session session, UserGameCommand command) throws UnauthorizedException, DataAccessException, BadRequestException {
+        int gameID = command.getGameID();
+        String username = userService.authenticate(command.getAuthToken());
+
+        gameService.resign(username, gameID);
+        connectionManager.broadcast(gameID, new NotificationMessage(
+                String.format("%s resigned the game", username)
+        ), null);
+    }
 }
