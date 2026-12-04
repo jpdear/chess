@@ -40,7 +40,7 @@ public class ChessPosition {
 
     @Override
     public String toString() {
-        return String.format("(%s,%s)", row, col);
+        return String.format("%s%s", (char) ('a' + col - 1), row);
     }
 
     public static boolean isValidPosition(int row, int col) {
