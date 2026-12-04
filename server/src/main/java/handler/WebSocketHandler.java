@@ -120,7 +120,16 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    private void leave(Session session, UserGameCommand command) {}
+    private void leave(Session session, UserGameCommand command) throws UnauthorizedException, DataAccessException, BadRequestException {
+        int gameID = command.getGameID();
+        String username = userService.authenticate(command.getAuthToken());
+
+        gameService.leaveGame(username, gameID);
+        connectionManager.remove(gameID, session);
+        connectionManager.broadcast(gameID, new NotificationMessage(
+                String.format("%s left the game", username)
+        ), session);
+    }
 
     private void resign(Session session, UserGameCommand command) {}
 }
