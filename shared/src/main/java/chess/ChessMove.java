@@ -45,9 +45,11 @@ public class ChessMove {
 
     @Override
     public String toString() {
-        String p = (promotionPiece == null ? "" : ":" + promotionPiece);
+        String p = promotionPiece == null
+                ? ""
+                : String.format(" (promote to %s)", promotionPiece.toString().toLowerCase());
 
-        return String.format("%s%s%s", startPosition.toString(), endPosition.toString(), p);
+        return String.format("%s to %s%s", startPosition.toString(), endPosition.toString(), p);
     }
 
     /**
