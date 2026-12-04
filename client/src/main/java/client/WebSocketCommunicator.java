@@ -17,6 +17,7 @@ public class WebSocketCommunicator extends Endpoint {
 
     private final ServerMessageObserver observer;
     private final Session session;
+    private boolean closing;
 
     public WebSocketCommunicator(String serverUrl, ServerMessageObserver observer) throws ServerException {
         String url = serverUrl.replace("http", "ws") + "/ws";
@@ -50,6 +51,7 @@ public class WebSocketCommunicator extends Endpoint {
 
     public void close() throws ServerException {
         try {
+            closing = true;
             session.close();
         } catch (IOException ex) {
             throw new ServerException(ServerException.Kind.UNREACHABLE, ex.getMessage(), ex);
@@ -63,6 +65,8 @@ public class WebSocketCommunicator extends Endpoint {
 
     @Override
     public void onClose(Session session, CloseReason closeReason) {
-        observer.notify(new ErrorMessage("Error: connection to the game was lost"));
+        if (!closing) {
+            observer.notify(new ErrorMessage("Error: connection to the game was lost"));
+        }
     }
 }
