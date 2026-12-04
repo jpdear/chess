@@ -64,6 +64,14 @@ public class Repl implements ServerMessageObserver {
             String command = words.getFirst().toLowerCase();
 
             if (command.equals("quit")) {
+                try {
+                    if (facade.isInGame()) {
+                        facade.leave();
+                    }
+                } catch (ServerException ex) {
+                    System.out.println("Unable to reach the server. Make sure it is running.");
+                }
+
                 System.out.println("Goodbye!");
 
                 return;
