@@ -56,15 +56,9 @@ public class GameService {
         GameData gameData = getGame(gameID);
         ChessGame game = gameData.game();
 
-        if (game.isGameOver()) {
-            throw new BadRequestException("Error: the game is over");
-        }
+        requireInProgress(game);
 
-        ChessGame.TeamColor color = gameData.colorForUsername(username);
-
-        if (color == null) {
-            throw new BadRequestException("Error: observers can't make moves");
-        }
+        ChessGame.TeamColor color = requirePlayer(gameData, username);
 
         if (game.getTeamTurn() != color) {
             throw new BadRequestException("Error: it's not your turn");
@@ -96,5 +90,32 @@ public class GameService {
         GameData updatedGameData = gameData.withoutPlayer(color);
 
         gameDAO.updateGame(updatedGameData);
+    }
+
+    public void resign(String username, int gameID) throws BadRequestException, DataAccessException {
+        GameData gameData = getGame(gameID);
+        ChessGame game = gameData.game();
+
+        requirePlayer(gameData, username);
+        requireInProgress(game);
+
+        game.setGameOver(true);
+        gameDAO.updateGame(gameData);
+    }
+
+    private ChessGame.TeamColor requirePlayer(GameData gameData, String username) throws BadRequestException {
+        ChessGame.TeamColor color = gameData.colorForUsername(username);
+
+        if (color == null) {
+            throw new BadRequestException("Error: observers can't participate in the game");
+        }
+
+        return color;
+    }
+
+    private void requireInProgress(ChessGame game) throws BadRequestException {
+        if (game.isGameOver()) {
+            throw new BadRequestException("Error: the game is already over");
+        }
     }
 }
