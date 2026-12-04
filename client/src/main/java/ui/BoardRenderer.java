@@ -1,15 +1,27 @@
 package ui;
 
 import chess.ChessBoard;
-import chess.ChessGame;
 import chess.ChessGame.TeamColor;
 import chess.ChessPiece;
 import chess.ChessPiece.PieceType;
+import chess.ChessPosition;
+
+import java.util.Objects;
+import java.util.Set;
 
 public class BoardRenderer {
     private static final String[] COL_LABELS = {"a", "b", "c", "d", "e", "f", "g", "h"};
 
-    public static String renderBoard(ChessBoard chessBoard, ChessGame.TeamColor color) {
+    public static String renderBoard(ChessBoard chessBoard, TeamColor color) {
+        return renderBoard(chessBoard, color, null, Set.of());
+    }
+
+    public static String renderBoard(
+            ChessBoard chessBoard,
+            TeamColor color,
+            ChessPosition selected,
+            Set<ChessPosition> targets
+    ) {
         StringBuilder out = new StringBuilder();
         ChessPiece[][] board = chessBoard.getBoard();
         int rowStart = color == TeamColor.WHITE
@@ -32,10 +44,19 @@ public class BoardRenderer {
             out.append(row + 1).append(" ");
             for (int col = colStart; col >= 0 && col < board.length; col += colItr) {
                 ChessPiece piece = board[row][col];
+                ChessPosition position = new ChessPosition(row+1, col+1);
                 boolean isDark = (row + col) % 2 == 0;
-                String bg = isDark
-                        ? EscapeSequences.SET_BG_COLOR_DARK_GREY
-                        : EscapeSequences.SET_BG_COLOR_LIGHT_GREY;
+                String bg;
+
+                if (Objects.equals(selected, position)) {
+                    bg = EscapeSequences.SET_BG_COLOR_GREEN;
+                } else if (targets.contains(position)) {
+                    bg = EscapeSequences.SET_BG_COLOR_YELLOW;
+                } else {
+                    bg = isDark
+                            ? EscapeSequences.SET_BG_COLOR_DARK_GREY
+                            : EscapeSequences.SET_BG_COLOR_LIGHT_GREY;
+                }
 
                 out.append(bg);
 
