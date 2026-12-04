@@ -106,7 +106,7 @@ public class Repl implements ServerMessageObserver {
             return inGame;
         } else {
             if (postLogin == null) {
-                postLogin = new PostLoginCommands(facade);
+                postLogin = new PostLoginCommands(facade, this);
             }
 
             return postLogin;
