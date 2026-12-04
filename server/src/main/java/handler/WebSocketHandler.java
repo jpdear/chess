@@ -12,6 +12,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     private final UserService userService;
     private final GameService gameService;
+    private final ConnectionManager connectionManager = new ConnectionManager();
 
     public WebSocketHandler(UserService userService, GameService gameService) {
         this.userService = userService;
@@ -21,6 +22,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     @Override
     public void handleClose(@NotNull WsCloseContext wsCloseContext) throws Exception {
         LOG.info("socket closed");
+        connectionManager.remove(wsCloseContext.session);
     }
 
     @Override
