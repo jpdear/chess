@@ -1,4 +1,4 @@
-package commands;
+package websocket.commands;
 
 import java.util.Objects;
 
@@ -11,9 +11,7 @@ import java.util.Objects;
 public class UserGameCommand {
 
     private final CommandType commandType;
-
     private final String authToken;
-
     private final Integer gameID;
 
     public UserGameCommand(CommandType commandType, String authToken, Integer gameID) {
