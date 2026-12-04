@@ -84,4 +84,17 @@ public class GameService {
 
         return gameData;
     }
+
+    public void leaveGame(String username, int gameID) throws BadRequestException, DataAccessException {
+        GameData gameData = getGame(gameID);
+        ChessGame.TeamColor color = gameData.colorForUsername(username);
+
+        if (color == null) {
+            return;
+        }
+
+        GameData updatedGameData = gameData.withoutPlayer(color);
+
+        gameDAO.updateGame(updatedGameData);
+    }
 }
