@@ -38,4 +38,14 @@ public class GameService {
             throw new AlreadyTakenException("Error: already taken");
         }
     }
+
+    public GameData getGame(int gameID) throws DataAccessException, BadRequestException {
+        GameData gameData = gameDAO.getGame(gameID);
+
+        if (gameData == null) {
+            throw new BadRequestException("Error: bad request");
+        }
+
+        return gameData;
+    }
 }
