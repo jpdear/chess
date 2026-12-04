@@ -2,10 +2,10 @@ package client;
 
 import chess.ChessGame;
 import model.GameSummary;
-import ui.BoardRenderer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -18,9 +18,12 @@ public class PostLoginCommands extends CommandHandler {
             "Error: Invalid game ID. Please enter a valid ID. Type 'list' to see games.";
 
     private final List<Integer> listedGameIDs = new ArrayList<>();
+    private final ServerMessageObserver observer;
 
-    public PostLoginCommands(ServerFacade facade) {
+    public PostLoginCommands(ServerFacade facade, ServerMessageObserver observer) {
         super(facade);
+
+        this.observer = observer;
     }
 
     @Override
@@ -111,6 +114,7 @@ public class PostLoginCommands extends CommandHandler {
 
         try {
             facade.joinGame(gameID, color);
+            facade.connect(gameID, color, observer);
         } catch (ServerException ex) {
             return errorMessage(ex, Map.of(
                     ServerException.Kind.BAD_REQUEST, "That game no longer exists. Type 'list' to refresh.",
@@ -118,7 +122,7 @@ public class PostLoginCommands extends CommandHandler {
             ));
         }
 
-        return "Success!\n" + BoardRenderer.renderBoard(new ChessGame().getBoard(), color);
+        return String.format("Joined game as %s", color.toString().toLowerCase());
     }
 
     private String observeGame(List<String> args) {
@@ -126,11 +130,19 @@ public class PostLoginCommands extends CommandHandler {
             return INVALID_ARGS_MESSAGE;
         }
 
-        if (gameIDFor(args.getFirst()) == null) {
+        Integer gameID = gameIDFor(args.getFirst());
+
+        if (gameID == null) {
             return INVALID_GAME_NUMBER_MESSAGE;
         }
 
-        return "Observing game...\n" + BoardRenderer.renderBoard(new ChessGame().getBoard(), ChessGame.TeamColor.WHITE);
+        try {
+            facade.connect(gameID, null, observer);
+        } catch (ServerException ex) {
+            return errorMessage(ex, Map.of());
+        }
+
+        return "Observing game...";
     }
 
     private String logout(List<String> args) {
