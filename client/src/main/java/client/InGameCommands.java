@@ -6,10 +6,16 @@ import chess.ChessPiece;
 import chess.ChessPosition;
 import ui.BoardRenderer;
 
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class InGameCommands extends CommandHandler {
+    private final static String INVALID_POS_MESSAGE = "Error: Invalid square. Use a format like 'e2'";
+    private final static String NULL_BOARD_MESSAGE = "The board hasn't loaded yet";
+
     private volatile ChessGame game;
     private boolean confirmingResign;
 
@@ -68,14 +74,48 @@ public class InGameCommands extends CommandHandler {
         ChessGame current = game;
 
         if (current == null) {
-            return "The board hasn't loaded yet";
+            return NULL_BOARD_MESSAGE;
         }
 
         return BoardRenderer.renderBoard(current.getBoard(), facade.getPerspective());
     }
 
     private String highlight(List<String> args) {
-        return "";
+        if (args.size() != 1) {
+            return INVALID_ARGS_MESSAGE;
+        }
+
+        String moveArg = args.getFirst();
+        ChessPosition position = ChessPosition.fromString(moveArg);
+
+        if (position == null) {
+            return INVALID_POS_MESSAGE;
+        }
+
+        ChessGame current = game;
+
+        if (current == null) {
+            return NULL_BOARD_MESSAGE;
+        }
+
+        Collection<ChessMove> moves = current.validMoves(position);
+
+        if (moves == null) {
+            return String.format("Error: There's no piece at %s", moveArg);
+        }
+
+        Set<ChessPosition> targets = new HashSet<>();
+
+        for (ChessMove move : moves) {
+            targets.add(move.getEndPosition());
+        }
+
+        return BoardRenderer.renderBoard(
+                current.getBoard(),
+                facade.getPerspective(),
+                position,
+                targets
+        );
     }
 
     private String leave() {
@@ -99,7 +139,7 @@ public class InGameCommands extends CommandHandler {
         ChessPosition to = ChessPosition.fromString(args.get(1));
 
         if (from == null || to == null) {
-            return "Error: Invalid square. Use a format like 'e2'";
+            return INVALID_POS_MESSAGE;
         }
 
         String promotion = args.size() == 3
