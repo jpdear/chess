@@ -43,7 +43,7 @@ public class WebSocketCommunicator extends Endpoint {
     public void send(UserGameCommand command) throws ServerException {
         try {
             session.getBasicRemote().sendText(gson.toJson(command));
-        } catch (IOException ex) {
+        } catch (IOException | IllegalStateException ex) {
             throw new ServerException(ServerException.Kind.UNREACHABLE, ex.getMessage(), ex);
         }
     }
@@ -59,5 +59,10 @@ public class WebSocketCommunicator extends Endpoint {
     @Override
     public void onOpen(Session session, EndpointConfig endpointConfig) {
         // Required by Endpoint; setup happens in the constructor
+    }
+
+    @Override
+    public void onClose(Session session, CloseReason closeReason) {
+        observer.notify(new ErrorMessage("Error: connection to the game was lost"));
     }
 }
