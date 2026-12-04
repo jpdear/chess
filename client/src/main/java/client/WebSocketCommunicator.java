@@ -48,6 +48,14 @@ public class WebSocketCommunicator extends Endpoint {
         }
     }
 
+    public void close() throws ServerException {
+        try {
+            session.close();
+        } catch (IOException ex) {
+            throw new ServerException(ServerException.Kind.UNREACHABLE, ex.getMessage(), ex);
+        }
+    }
+
     @Override
     public void onOpen(Session session, EndpointConfig endpointConfig) {
         // Required by Endpoint; setup happens in the constructor
