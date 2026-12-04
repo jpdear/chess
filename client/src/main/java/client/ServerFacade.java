@@ -37,6 +37,7 @@ public class ServerFacade {
     private final String serverUrl;
     private String authToken;
     private Integer gameID;
+    private ChessGame.TeamColor playerColor;
 
     private record ErrorBody(String message) {}
 
@@ -82,9 +83,10 @@ public class ServerFacade {
         send("DELETE", "/db", null);
     }
 
-    public void connect(int gameID, ServerMessageObserver observer) throws ServerException {
+    public void connect(int gameID, ChessGame.TeamColor color, ServerMessageObserver observer) throws ServerException {
         communicator = new WebSocketCommunicator(serverUrl, observer);
         this.gameID = gameID;
+        this.playerColor = color;
 
         sendCommand(UserGameCommand.CommandType.CONNECT);
     }
@@ -100,6 +102,7 @@ public class ServerFacade {
         } finally {
             communicator = null;
             gameID = null;
+            playerColor = null;
         }
     }
 
@@ -109,6 +112,12 @@ public class ServerFacade {
 
     public boolean isInGame() {
         return communicator != null;
+    }
+
+    public ChessGame.TeamColor getPerspective() {
+        return playerColor == null
+                ? ChessGame.TeamColor.WHITE
+                : playerColor;
     }
 
     private <T> T send(String method, String path, Object body, Class<T> responseType) throws ServerException {
