@@ -107,6 +107,10 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         ChessGame.TeamColor opponentColor = game.getTeamTurn();
         String opponentUsername = gameData.usernameForColor(opponentColor);
 
+        if (opponentUsername == null) {
+            opponentUsername = opponentColor.toString().toLowerCase();
+        }
+
         if (game.isInCheckmate(opponentColor)) {
             connectionManager.broadcast(gameID, new NotificationMessage(
                     String.format("%s is in checkmate", opponentUsername)
