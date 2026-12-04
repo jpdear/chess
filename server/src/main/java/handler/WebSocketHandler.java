@@ -1,5 +1,7 @@
 package handler;
 
+import chess.ChessGame;
+import chess.ChessMove;
 import com.google.gson.Gson;
 import dataaccess.DataAccessException;
 import io.javalin.websocket.*;
@@ -74,11 +76,12 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         connectionManager.add(gameID, session);
         connectionManager.send(session, new LoadGameMessage(gameData.game()));
 
+        ChessGame.TeamColor color = gameData.colorForUsername(username);
         String role;
 
-        if (username.equals(gameData.whiteUsername())) {
+        if (color == ChessGame.TeamColor.WHITE) {
             role = "white";
-        } else if (username.equals(gameData.blackUsername())) {
+        } else if (color == ChessGame.TeamColor.BLACK) {
             role = "black";
         } else {
             role = "an observer";
@@ -89,7 +92,33 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         ), session);
     }
 
-    private void makeMove(Session session, MakeMoveCommand command) {}
+    private void makeMove(Session session, MakeMoveCommand command) throws UnauthorizedException, DataAccessException, BadRequestException {
+        int gameID = command.getGameID();
+        ChessMove move = command.getMove();
+        String username = userService.authenticate(command.getAuthToken());
+        GameData gameData = gameService.makeMove(username, gameID, move);
+        ChessGame game = gameData.game();
+
+        connectionManager.broadcast(gameID, new LoadGameMessage(game), null);
+        connectionManager.broadcast(gameID, new NotificationMessage(
+                String.format("%s moved %s", username, move)
+        ), session);
+
+        ChessGame.TeamColor opponentColor = game.getTeamTurn();
+        String opponentUsername = gameData.usernameForColor(opponentColor);
+
+        if (game.isInCheckmate(opponentColor)) {
+            connectionManager.broadcast(gameID, new NotificationMessage(
+                    String.format("%s is in checkmate", opponentUsername)
+            ), null);
+        } else if (game.isInStalemate(opponentColor)) {
+            connectionManager.broadcast(gameID, new NotificationMessage("the game has reached a stalemate"), null);
+        } else if (game.isInCheck(opponentColor)) {
+            connectionManager.broadcast(gameID, new NotificationMessage(
+                    String.format("%s is in check", opponentUsername)
+            ), null);
+        }
+    }
 
     private void leave(Session session, UserGameCommand command) {}
 
