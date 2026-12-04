@@ -43,6 +43,21 @@ public class ChessPosition {
         return String.format("%s%s", (char) ('a' + col - 1), row);
     }
 
+    public static ChessPosition fromString(String command) {
+        if (command.length() != 2) {
+            return null;
+        }
+
+        int row = Character.getNumericValue(command.charAt(1));
+        int col = Character.toLowerCase(command.charAt(0)) - 'a' + 1;
+
+        if (!isValidPosition(row, col)) {
+            return null;
+        }
+
+        return new ChessPosition(row, col);
+    }
+
     public static boolean isValidPosition(int row, int col) {
         int size = ChessBoard.getBoardSize();
         int min = ChessBoard.getMinIndex();
