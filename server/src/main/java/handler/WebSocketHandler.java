@@ -20,6 +20,8 @@ import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 
+import java.util.concurrent.TimeUnit;
+
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
     private static final Logger LOG = LoggerFactory.getLogger(WebSocketHandler.class);
 
@@ -38,11 +40,13 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     public void handleClose(@NotNull WsCloseContext ctx) throws Exception {
         LOG.info("socket closed");
         connectionManager.remove(ctx.session);
+        ctx.disableAutomaticPings();
     }
 
     @Override
     public void handleConnect(@NotNull WsConnectContext ctx) throws Exception {
         LOG.info("socket connected");
+        ctx.enableAutomaticPings(15, TimeUnit.SECONDS);
     }
 
     @Override
