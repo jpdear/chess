@@ -1,5 +1,8 @@
 package service;
 
+import chess.ChessGame;
+import chess.ChessMove;
+import chess.InvalidMoveException;
 import dataaccess.DataAccessException;
 import dataaccess.GameDAO;
 import model.GameData;
@@ -45,6 +48,39 @@ public class GameService {
         if (gameData == null) {
             throw new BadRequestException("Error: bad request");
         }
+
+        return gameData;
+    }
+
+    public GameData makeMove(String username, int gameID, ChessMove move) throws BadRequestException, DataAccessException {
+        GameData gameData = getGame(gameID);
+        ChessGame game = gameData.game();
+
+        if (game.isGameOver()) {
+            throw new BadRequestException("Error: the game is over");
+        }
+
+        ChessGame.TeamColor color = gameData.colorForUsername(username);
+
+        if (color == null) {
+            throw new BadRequestException("Error: observers can't make moves");
+        }
+
+        if (game.getTeamTurn() != color) {
+            throw new BadRequestException("Error: it's not your turn");
+        }
+
+        try {
+            game.makeMove(move);
+        } catch (InvalidMoveException ex) {
+            throw new BadRequestException("Error: " + ex.getMessage());
+        }
+
+        if (game.isInCheckmate(color.opponent()) || game.isInStalemate(color.opponent())) {
+            game.setGameOver(true);
+        }
+
+        gameDAO.updateGame(gameData);
 
         return gameData;
     }
