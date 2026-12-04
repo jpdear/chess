@@ -62,6 +62,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             connectionManager.send(session, new ErrorMessage(ex.getMessage()));
         } catch (Exception ex) {
             LOG.error("Error: internal server error", ex);
+            connectionManager.send(session, new ErrorMessage("Error: internal server error"));
         }
     }
 
