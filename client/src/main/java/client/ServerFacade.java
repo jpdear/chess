@@ -1,6 +1,7 @@
 package client;
 
 import chess.ChessGame;
+import chess.ChessMove;
 import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 import model.GameSummary;
@@ -12,6 +13,8 @@ import result.CreateGameResult;
 import result.ListGamesResult;
 import result.LoginResult;
 import result.RegisterResult;
+import websocket.commands.MakeMoveCommand;
+import websocket.commands.UserGameCommand;
 
 import java.io.IOException;
 import java.net.URI;
@@ -28,9 +31,12 @@ public class ServerFacade {
     private static final HttpClient HTTP_CLIENT = HttpClient.newHttpClient();
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
 
-    private final String serverUrl;
     private final Gson gson = new Gson();
+    private WebSocketCommunicator communicator;
+
+    private final String serverUrl;
     private String authToken;
+    private Integer gameID;
 
     private record ErrorBody(String message) {}
 
@@ -76,6 +82,35 @@ public class ServerFacade {
         send("DELETE", "/db", null);
     }
 
+    public void connect(int gameID, ServerMessageObserver observer) throws ServerException {
+        communicator = new WebSocketCommunicator(serverUrl, observer);
+        this.gameID = gameID;
+
+        sendCommand(UserGameCommand.CommandType.CONNECT);
+    }
+
+    public void makeMove(ChessMove move) throws ServerException {
+        communicator.send(new MakeMoveCommand(authToken, gameID, move));
+    }
+
+    public void leave() throws ServerException {
+        try {
+            sendCommand(UserGameCommand.CommandType.LEAVE);
+            communicator.close();
+        } finally {
+            communicator = null;
+            gameID = null;
+        }
+    }
+
+    public void resign() throws ServerException {
+        sendCommand(UserGameCommand.CommandType.RESIGN);
+    }
+
+    public boolean isInGame() {
+        return communicator != null;
+    }
+
     private <T> T send(String method, String path, Object body, Class<T> responseType) throws ServerException {
         T result = gson.fromJson(send(method, path, body), responseType);
 
@@ -110,6 +145,10 @@ public class ServerFacade {
         }
 
         return response.body();
+    }
+
+    private void sendCommand(UserGameCommand.CommandType type) throws ServerException {
+        communicator.send(new UserGameCommand(type, authToken, gameID));
     }
 
     private HttpRequest buildRequest(String method, String path, Object body) {
