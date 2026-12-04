@@ -32,4 +32,26 @@ public record GameData(
 
         return null;
     }
+
+    public GameData withoutPlayer(ChessGame.TeamColor color) {
+        if (color == ChessGame.TeamColor.WHITE) {
+            return new GameData(
+                    gameID(),
+                    null,
+                    blackUsername(),
+                    gameName(),
+                    game()
+            );
+        } else if (color == ChessGame.TeamColor.BLACK) {
+            return new GameData(
+                    gameID(),
+                    whiteUsername(),
+                    null,
+                    gameName(),
+                    game()
+            );
+        }
+
+        return this;
+    }
 }
